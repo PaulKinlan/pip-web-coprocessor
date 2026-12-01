@@ -229,6 +229,7 @@ body.pip-window-body .coprocessor-root {
   font-size: 0.78rem;
   display: grid;
   gap: 0.2rem;
+  overflow-wrap: anywhere;
 }
 
 .coprocessor-note-route {

@@ -8,6 +8,7 @@ import {
   normalizeCoprocessorState,
   validateCoprocessorMessage,
 } from "/lib/coprocessor-protocol.js";
+import { highlightElement } from "/lib/syntax-highlight.js";
 
 const tabId = typeof crypto?.randomUUID === "function"
   ? crypto.randomUUID().slice(0, 8)
@@ -100,14 +101,15 @@ function renderWireInspector() {
   }
   if (codeEl) {
     if (wireEntries.length === 0) {
-      codeEl.textContent = `Listening on BroadcastChannel("${CHANNEL_NAME}")...`;
+      highlightElement(codeEl, `Listening on BroadcastChannel("${CHANNEL_NAME}")...`, "plain");
     } else {
-      codeEl.textContent = wireEntries
+      const formatted = wireEntries
         .map((entry) => {
           const header = `[${entry.time}] ${entry.direction} (${entry.status})${entry.note ? ` — ${entry.note}` : ""}`;
           return `${header}\n${JSON.stringify(entry.payload)}`;
         })
         .join("\n\n");
+      highlightElement(codeEl, formatted, "wire");
     }
   }
   if (stateSeqEl) {
@@ -119,21 +121,25 @@ function renderWireInspector() {
       : dockedController
         ? dockedController.getMeasuredWidth()
         : null;
-    stateJsonEl.textContent = JSON.stringify(
-      {
-        capabilities: {
-          documentPictureInPicture: hasDocumentPipApi,
-          isFramed,
-          broadcastChannel: hasBroadcastChannel,
-          navigationApi: hasNavigationApi,
-          activeSurface: pipWindowRef ? "document-pip" : "docked",
-          measuredPaneWidthPx: paneWidth,
-          containerBreakpointActive: paneWidth !== null ? paneWidth <= 380 : null,
+    highlightElement(
+      stateJsonEl,
+      JSON.stringify(
+        {
+          capabilities: {
+            documentPictureInPicture: hasDocumentPipApi,
+            isFramed,
+            broadcastChannel: hasBroadcastChannel,
+            navigationApi: hasNavigationApi,
+            activeSurface: pipWindowRef ? "document-pip" : "docked",
+            measuredPaneWidthPx: paneWidth,
+            containerBreakpointActive: paneWidth !== null ? paneWidth <= 380 : null,
+          },
+          state,
         },
-        state,
-      },
-      null,
-      2
+        null,
+        2
+      ),
+      "json"
     );
   }
 }
@@ -145,7 +151,7 @@ function renderEdgeHeadersInspector() {
     routeLabelEl.textContent = lastEdgeMeta.route;
   }
   if (edgeCodeEl) {
-    edgeCodeEl.textContent = JSON.stringify(lastEdgeMeta, null, 2);
+    highlightElement(edgeCodeEl, JSON.stringify(lastEdgeMeta, null, 2), "json");
   }
 }
 
@@ -703,15 +709,24 @@ function renderDockedSlot() {
   if (!dockedController) {
     dockedController = createCoprocessorPane(document, dockedEl, "docked", {
       onToggleWidth: (btn) => {
-        dockedWidthPreview = dockedWidthPreview === "420px" ? "auto" : "420px";
-        dockedEl.style.inlineSize = dockedWidthPreview === "420px" ? "420px" : "";
-        btn.textContent = dockedWidthPreview === "420px" ? "Test 368px" : "Test 420px";
+        const currentWidth = dockedEl.getBoundingClientRect().width;
+        const currentlyCompact = currentWidth <= 380;
+        if (currentlyCompact) {
+          dockedWidthPreview = "440px";
+          dockedEl.style.inlineSize = "min(440px, 100%)";
+          btn.textContent = "Test <=380px";
+        } else {
+          dockedWidthPreview = "356px";
+          dockedEl.style.inlineSize = "356px";
+          btn.textContent = "Test >380px";
+        }
         renderWireInspector();
       },
     });
     const toggleBtn = dockedEl.querySelector(".coprocessor-toolbar button:nth-child(3)");
     if (toggleBtn) {
-      toggleBtn.textContent = "Test 420px";
+      const currentWidth = dockedEl.getBoundingClientRect().width;
+      toggleBtn.textContent = currentWidth <= 380 ? "Test >380px" : "Test <=380px";
     }
   } else {
     dockedController.update(state);
@@ -1058,7 +1073,14 @@ async function fetchEdgeRouteMetadata() {
   }
 }
 
+function highlightStaticCodeBlocks() {
+  for (const codeEl of document.querySelectorAll("pre.blueprint-code code")) {
+    highlightElement(codeEl, undefined, codeEl.dataset?.lang || "js");
+  }
+}
+
 function boot() {
+  highlightStaticCodeBlocks();
   setupNavigationApi();
   bindDocumentEvents();
   renderAllViews();

@@ -9,6 +9,11 @@
     "binding": "ASSETS",
     "run_worker_first": [
       "/",
+      "/index.html",
+      "/styles.css",
+      "/pip-pane.css",
+      "/app.js",
+      "/lib/*",
       "/workspace/*",
       "/api/*"
     ]

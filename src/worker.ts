@@ -30,12 +30,12 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
-function buildSecurityHeaders(extra: Record<string, string> = {}): Headers {
+function buildSecurityHeaders(extra: Record<string, string> = {}, cacheControl = "no-store"): Headers {
   const headers = new Headers({
     "Content-Security-Policy": CSP_DIRECTIVES,
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
-    "Cache-Control": "no-store",
+    "Cache-Control": cacheControl,
     ...extra,
   });
   return headers;
@@ -142,10 +142,10 @@ export function renderPageHtml(route: WorkspaceRoute): string {
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <nav class="breadcrumbs" aria-label="Motivating essays">
+      <nav class="breadcrumbs" aria-label="Related essays">
         <a href="https://aifoc.us/" target="_blank" rel="noopener">aifoc.us</a>
         <span aria-hidden="true">/</span>
-        <a href="https://aifoc.us/my-chrome-extensions-are-just-prompts/" target="_blank" rel="noopener">My Chrome extensions are just prompts</a>
+        <a href="https://aifoc.us/my-chrome-extensions-are-just-prompts/" target="_blank" rel="noopener">my chrome extensions are just prompts</a>
         <span aria-hidden="true">/</span>
         <a href="https://aifoc.us/super-apps/" target="_blank" rel="noopener">Super apps</a>
       </nav>
@@ -188,174 +188,125 @@ export function renderPageHtml(route: WorkspaceRoute): string {
       </dl>
     </section>
 
-    <section class="why-callout" aria-label="Why this lab exists and what it is useful for">
+    <section class="why-callout" aria-label="Problem statement and falsifiable hypothesis">
       <div class="why-callout-grid">
         <div class="why-callout-item">
-          <span class="why-label">Why this exists</span>
-          <p>In-page helper panels vanish whenever you click links across routes unless you bundle the tool as a separate browser extension.</p>
+          <span class="why-label">Problem &amp; Hypothesis</span>
+          <p>
+            In-page helper panels tear down on page navigation, pushing tools into browser extensions. Combining
+            <code>documentPictureInPicture</code>, <code>BroadcastChannel</code>, the Navigation API, and CSS
+            <code>@container</code> queries sustains a persistent cross-route companion on a normal web origin.
+          </p>
         </div>
         <div class="why-callout-item">
-          <span class="why-label">What it is good for</span>
-          <p>Keeping a floating Document Picture-in-Picture (<code>documentPictureInPicture</code>) or docked companion pane synchronized across <code>/workspace/*</code> views using <code>BroadcastChannel</code>, the Navigation API, and CSS Container Queries.</p>
+          <span class="why-label">Confirm Signal</span>
+          <p>
+            Navigating across <code>/</code>, <code>/workspace/specs</code>, <code>/workspace/audit</code>, and
+            <code>/workspace/notes</code> updates the floating Document PiP (or docked) companion immediately without
+            losing pinned notes, checklist state, or duplicating bus listeners.
+          </p>
         </div>
         <div class="why-callout-item">
-          <span class="why-label">What to try first</span>
-          <p>Click <strong>Open Document PiP (420×520)</strong> or <strong>Focus Docked Pane</strong>, switch between the <code>Overview</code>, <code>Specs</code>, <code>Audit</code>, and <code>Notes</code> tabs to observe state persistence, and use <strong>Pin Note</strong> or <strong>Pin Span to Coprocessor</strong> to pin notes into the main document.</p>
+          <span class="why-label">Falsify Signal</span>
+          <p>
+            User-activation gates on <code>requestWindow()</code>, framed embed restrictions, or unsupported browsers and
+            mobile viewports force heavy reliance on the docked <code>BroadcastChannel</code> fallback.
+          </p>
         </div>
       </div>
     </section>
+
     <nav class="lab-jump-bar" aria-label="Quick section navigation">
-      <a class="jump-pill jump-pill-code" href="#developer-code">&lt;/&gt; Code &amp; Page Setup</a>
-      <a class="jump-pill jump-pill-demo" href="#live-demo">&#9654; Skip to Live Interactive Demo</a>
+      <a class="jump-pill jump-pill-demo" href="#live-demo">&#9654; Live Multi-Route Workspace</a>
+      <a class="jump-pill jump-pill-code" href="#developer-code">&lt;/&gt; How This Is Set Up</a>
     </nav>
-    <section id="developer-code" class="dev-blueprint" aria-label="Developer code and future of web development blueprint">
-      <div class="blueprint-header">
-        <span class="blueprint-eyebrow">Developer Code &amp; Future of Web Development</span>
-        <h2>What You Actually Write With This Pattern</h2>
-        <p class="blueprint-intro">Keeping a persistent companion tool window synchronized across <code>/workspace/*</code> transitions using origin-scoped Web APIs instead of a privileged browser extension.</p>
-        <div class="blueprint-files" aria-label="Real implementation source files">
-          <span class="blueprint-files-label">Real source files:</span>
-          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/pip-web-coprocessor/blob/main/src/worker.ts" target="_blank" rel="noopener noreferrer">src/worker.ts</a>
-          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/pip-web-coprocessor/blob/main/public/lib/coprocessor-protocol.js" target="_blank" rel="noopener noreferrer">public/lib/coprocessor-protocol.js</a>
-          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/pip-web-coprocessor/blob/main/public/pip-pane.css" target="_blank" rel="noopener noreferrer">public/pip-pane.css</a>
-          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/pip-web-coprocessor/blob/main/public/app.js" target="_blank" rel="noopener noreferrer">public/app.js</a>
-        </div>
-      </div>
-      <div class="blueprint-compare">
-        <div class="blueprint-col">
-          <span class="blueprint-col-label blueprint-label-today">Today's pattern (the friction)</span>
-          <pre class="code-view blueprint-code" tabindex="0"><code>// manifest.json + extension background script (required today)
-{
-  "manifest_version": 3,
-  "permissions": ["sidePanel", "tabs", "storage"],
-  "host_permissions": ["https://workspace.example/*"],
-  "background": { "service_worker": "sw.js" }
-}
-// background/sw.js
-chrome.tabs.onUpdated.addListener((tabId, info) =&gt; {
-  if (info.url) chrome.runtime.sendMessage({ tabId, url: info.url });
-});</code></pre>
-        </div>
-        <div class="blueprint-col">
-          <span class="blueprint-col-label blueprint-label-future">With this pattern (what you author)</span>
-          <pre class="code-view blueprint-code" tabindex="0"><code>// Standard origin script (public/app.js): Document PiP + BroadcastChannel
-const bus = new BroadcastChannel("pip_coprocessor_bus");
-const pipWin = await window.documentPictureInPicture.requestWindow({
-  width: 420,
-  height: 520,
-});
-copyStylesheetsToPipWindow(pipWin.document);
-createCoprocessorPane(pipWin.document, pipWin.document.body, "pip", handlers);
 
-window.navigation.addEventListener("navigate", (event) =&gt; {
-  const route = getRouteByPath(new URL(event.destination.url).pathname);
-  if (route &amp;&amp; event.canIntercept) {
-    event.intercept({ handler: () =&gt; handleInterceptedRoute(route, event.destination.url, event.signal) });
-  }
-});</code></pre>
-        </div>
-      </div>
-      <details class="blueprint-details blueprint-setup" open>
-        <summary>Complete Page Setup: Real Definition, HTML Markup &amp; Wiring</summary>
-        <p class="blueprint-setup-note">Edge-rendered workspace markup from <code>src/worker.ts</code>, the full <code>CoprocessorMessage</code> schema from <code>public/lib/coprocessor-protocol.js</code>, container-query companion rules from <code>public/pip-pane.css</code>, and Document PiP plus Navigation API wiring in <code>public/app.js</code>.</p>
-        <pre class="code-view blueprint-code" tabindex="0"><code>&lt;!-- 1. Page HTML Setup (src/worker.ts -&gt; renderPageHtml) --&gt;
-&lt;link rel="stylesheet" href="/styles.css"&gt;
-&lt;link rel="stylesheet" href="/pip-pane.css"&gt;
-&lt;div class="workspace-grid"&gt;
-  &lt;main id="workspace-main" data-route-path="/" data-route-title="Coprocessor Workspace Overview"&gt;...&lt;/main&gt;
-  &lt;aside id="docked-coprocessor" class="coprocessor-shell" aria-label="Coprocessor Pane"&gt;&lt;/aside&gt;
-&lt;/div&gt;
-&lt;script type="module" src="/app.js"&gt;&lt;/script&gt;
-
-// 2. Concrete Protocol Schema &amp; @container Styles (coprocessor-protocol.js + pip-pane.css)
-export const CHANNEL_NAME = "pip_coprocessor_bus";
-export const VALID_MESSAGE_TYPES = ["ROUTE_SYNC", "PIN_NOTE", "RUN_CHECK", "CLEAR_NOTES", "PING_COPROCESSOR"];
-export const VALID_SOURCES = ["host", "pip", "docked", "tab"];
-// CoprocessorMessage discriminated union validated by validateCoprocessorMessage(msg):
-//   { type: "ROUTE_SYNC",       source, timestamp, path, navigationMode?, documentTitle?, senderId? }
-//   { type: "PIN_NOTE",         source, timestamp, path, note: { id, text, spanId?, tag? }, senderId? }
-//   { type: "RUN_CHECK",        source, timestamp, path, checkId, status?: "pending"|"passed"|"failed", senderId? }
-//   { type: "CLEAR_NOTES",      source, timestamp, scope?: "all"|"route", path?, senderId? }
-//   { type: "PING_COPROCESSOR", source, timestamp, nonce?, activePath?, senderId? }
-/* public/pip-pane.css */
-.coprocessor-root { container: coprocessor / inline-size; display: grid; gap: 0.8rem; padding: 0.95rem; }
-.coprocessor-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
-@container (max-width: 380px) {
-  .coprocessor-header, .coprocessor-toolbar { flex-direction: column; align-items: stretch; }
-  .coprocessor-stats, .coprocessor-check-row, .coprocessor-note-form { grid-template-columns: minmax(0, 1fr); }
-}
-
-// 3. Page Bootstrap &amp; Edge Worker Wiring (public/app.js + src/worker.ts)
-const hostChannel = new BroadcastChannel(CHANNEL_NAME);
-const pipWin = await window.documentPictureInPicture.requestWindow({ width: 420, height: 520 });
-copyStylesheetsToPipWindow(pipWin.document);
-pipWin.document.body.className = "pip-window-body";
-createCoprocessorPane(pipWin.document, pipWin.document.body, "pip", handlers);
-window.navigation.addEventListener("navigate", (event) =&gt; {
-  const destUrl = new URL(event.destination.url);
-  const route = getRouteByPath(destUrl.pathname);
-  if (route &amp;&amp; event.canIntercept) {
-    event.intercept({ handler: () =&gt; handleInterceptedRoute(route, destUrl, event.signal) });
-  }
-});
-// src/worker.ts handles GET / and /workspace/{specs,audit,notes} with CSP + X-Workspace-Route</code></pre>
-      </details>
-      <details class="blueprint-details">
-        <summary>Core Plumbing Required Today (Browser + Edge / Protocol Contract)</summary>
-        <pre class="code-view blueprint-code" tabindex="0"><code>// public/app.js + public/lib/coprocessor-protocol.js + public/pip-pane.css
-const parsedDoc = new DOMParser().parseFromString(await res.text(), "text/html");
-document.getElementById("workspace-main").replaceWith(
-  document.importNode(parsedDoc.getElementById("workspace-main"), true)
-);
-bus.postMessage({ type: "ROUTE_SYNC", source: "host", timestamp: Date.now(), path: route.path });
-// validateCoprocessorMessage(msg) enforces schema invariants before state updates
-// CSS Container Queries adapt layout inside both 420x520 PiP and #docked-coprocessor:
-// .coprocessor-root { container: coprocessor / inline-size; }
-// @container (max-width: 380px) { .coprocessor-stats { grid-template-columns: minmax(0, 1fr); } }
-// src/worker.ts serves / and /workspace/* with CSP + X-Workspace-Route headers</code></pre>
-      </details>
-      <div class="blueprint-shifts">
-        <div class="blueprint-shift-card">
-          <span class="blueprint-shift-label">What disappears</span>
-          <p>Packaging, permission grants, and background service workers for a Manifest V3 extension just to hold an auxiliary tool panel across route clicks.</p>
-        </div>
-        <div class="blueprint-shift-card">
-          <span class="blueprint-shift-label">What becomes explicit</span>
-          <p>Opener-scoped <code>documentPictureInPicture.requestWindow()</code> lifecycle, typed <code>validateCoprocessorMessage()</code> checks, Navigation API <code>#workspace-main</code> swaps, and <code>#docked-coprocessor</code> fallback.</p>
-        </div>
-        <div class="blueprint-shift-card">
-          <span class="blueprint-shift-label">Platform gaps remaining</span>
-          <p><code>window.documentPictureInPicture</code> is Chromium-only and blocked in cross-origin frames; full reloads close the opener-owned PiP window, requiring secondary tabs to rehydrate via <code>localStorage</code> and <code>BroadcastChannel</code>.</p>
-        </div>
-      </div>
-    </section>
     <div id="live-demo" class="live-demo-anchor" tabindex="-1"></div>
 
-    <section class="concept-grid" aria-label="Core architecture concepts">
-      <article class="concept-card">
-        <p class="concept-index">1. The Problem</p>
-        <h2>Page-bound drawers tear down on navigation</h2>
-        <p>
-          In-page sidebars lose execution state during multi-page loads, while browser extensions require privileged permissions
-          and manifest packaging just to float a prompt checklist beside a document.
-        </p>
-      </article>
-      <article class="concept-card">
-        <p class="concept-index">2. The Goal</p>
-        <h2>One persistent origin-scoped coprocessor pane</h2>
-        <p>
-          Keep a single compact prompt and verification workspace floating above browser tabs and across workspace routes,
-          retaining pinned findings and checklist runs with zero extension runtime.
-        </p>
-      </article>
-      <article class="concept-card">
-        <p class="concept-index">3. How It Works</p>
-        <h2>Document PiP + Navigation API + BroadcastChannel</h2>
-        <p>
-          <code>requestWindow()</code> creates a 420×520 floating document styled via CSS <code>@container</code> queries.
-          <code>Navigation API</code> intercepts route links while <code>BroadcastChannel</code> syncs state to the PiP window, docked fallback, and peer tabs.
-        </p>
-      </article>
+    <section class="try-section" aria-label="3 things to try">
+      <div class="section-head">
+        <h2>3 Things To Try</h2>
+        <span class="section-sub">Execute live runtime transitions directly or trigger them from the floating pane.</span>
+      </div>
+      <div class="try-grid">
+        <article class="try-card">
+          <h3>1. Open Floating Document PiP / Docked Coprocessor</h3>
+          <p>
+            Launch the 420×520 always-on-top Document PiP window (in Chromium) or focus the Docked BroadcastChannel pane if PiP is unavailable or framed.
+          </p>
+          <button type="button" class="btn btn-primary btn-small" data-try-action="launch-pip">Open Coprocessor Surface</button>
+        </article>
+        <article class="try-card">
+          <h3>2. Navigate Across Workspace Routes &amp; Watch Route Sync</h3>
+          <p>
+            Step across <code>/</code>, <code>/workspace/specs</code>, <code>/workspace/audit</code>, and <code>/workspace/notes</code> via Navigation API or open a second tab to verify live sync.
+          </p>
+          <button type="button" class="btn btn-secondary btn-small" data-try-action="cycle-route">Cycle Next Route</button>
+        </article>
+        <article class="try-card">
+          <h3>3. Pin Document Findings &amp; Run Checks From Inside Coprocessor</h3>
+          <p>
+            Pin the first span from the active route and execute a checklist verification, then watch frames arrive in the Wire Inspector below.
+          </p>
+          <button type="button" class="btn btn-secondary btn-small" data-try-action="pin-and-check">Pin Span + Run Check</button>
+        </article>
+      </div>
+    </section>
+
+    <section class="toolbar-bar" aria-label="Workspace navigation and coprocessor controls">
+      <nav class="workspace-nav" aria-label="Workspace routes">
+        ${navLinksHtml}
+      </nav>
+      <div class="toolbar-actions">
+        <button type="button" id="btn-launch-pip" class="btn btn-primary">Open Document PiP (420×520)</button>
+        <button type="button" id="btn-toggle-docked" class="btn btn-secondary">Focus Docked Pane</button>
+        <button type="button" id="btn-toggle-nav-mode" class="btn btn-secondary" aria-pressed="true">Nav Mode: Navigation API</button>
+        <a id="btn-open-tab" class="btn btn-ghost" href="${escapeHtml(route.path)}" target="_blank" rel="noopener">Open Route in New Tab</a>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      ${renderMainContentHtml(route)}
+      <aside id="docked-coprocessor" class="coprocessor-shell" aria-label="Coprocessor Pane">
+        <div class="coprocessor-loading">Initializing Coprocessor Pane…</div>
+      </aside>
+    </div>
+
+    <section class="inspector-section" aria-label="Protocol and edge telemetry">
+      <details class="wire-accordion" name="wire" open>
+        <summary>
+          <span>BroadcastChannel Wire Inspector (<code>${escapeHtml(CHANNEL_NAME)}</code>)</span>
+          <span class="wire-meta" id="wire-event-count">0 frames</span>
+        </summary>
+        <div class="wire-panel">
+          <div class="wire-actions">
+            <button type="button" id="btn-ping-bus" class="btn btn-small">Send PING_COPROCESSOR</button>
+            <button type="button" id="btn-simulate-invalid" class="btn btn-small">Test Schema Rejection</button>
+            <button type="button" id="btn-clear-wire" class="btn btn-small">Clear Log</button>
+          </div>
+          <pre class="code-view" tabindex="0"><code id="wire-log-code" data-lang="wire">Initializing BroadcastChannel listener on ${escapeHtml(CHANNEL_NAME)}...</code></pre>
+        </div>
+      </details>
+
+      <details class="wire-accordion" name="wire">
+        <summary>
+          <span>Live Coprocessor State &amp; Container Query Metrics</span>
+          <span class="wire-meta" id="state-seq-label">seq 0</span>
+        </summary>
+        <div class="wire-panel">
+          <pre class="code-view" tabindex="0"><code id="state-json-code" data-lang="json">{}</code></pre>
+        </div>
+      </details>
+
+      <details class="wire-accordion" name="wire">
+        <summary>
+          <span>Edge HTTP Headers, CSP &amp; Route Descriptor (<code>GET /api/routes</code>)</span>
+          <span class="wire-meta" id="edge-route-label">${escapeHtml(route.path)}</span>
+        </summary>
+        <div class="wire-panel">
+          <pre class="code-view" tabindex="0"><code id="edge-headers-code" data-lang="json">Loading /api/routes descriptor...</code></pre>
+        </div>
+      </details>
     </section>
 
     <figure class="diagram-card">
@@ -416,90 +367,104 @@ bus.postMessage({ type: "ROUTE_SYNC", source: "host", timestamp: Date.now(), pat
       </figcaption>
     </figure>
 
-    <section class="try-section" aria-label="3 things to try">
-      <div class="section-head">
-        <h2>3 Things To Try</h2>
-        <span class="section-sub">Execute live runtime transitions directly or trigger them from the floating pane.</span>
-      </div>
-      <div class="try-grid">
-        <article class="try-card">
-          <h3>1. Open Floating Document PiP / Docked Coprocessor</h3>
-          <p>
-            Launch the 420×520 always-on-top Document PiP window (in Chromium) or toggle the Docked BroadcastChannel pane if PiP is unavailable or framed.
-          </p>
-          <button type="button" class="btn btn-primary btn-small" data-try-action="launch-pip">Open Coprocessor Surface</button>
-        </article>
-        <article class="try-card">
-          <h3>2. Navigate Across Workspace Routes &amp; Watch Route Sync</h3>
-          <p>
-            Step across <code>/</code>, <code>/workspace/specs</code>, <code>/workspace/audit</code>, and <code>/workspace/notes</code> via Navigation API or open a second tab to verify live sync.
-          </p>
-          <button type="button" class="btn btn-secondary btn-small" data-try-action="cycle-route">Cycle Next Route</button>
-        </article>
-        <article class="try-card">
-          <h3>3. Pin Document Findings &amp; Run Checks From Inside Coprocessor</h3>
-          <p>
-            Pin the first span from the active route and execute a checklist verification, then watch frames arrive in the Wire Inspector below.
-          </p>
-          <button type="button" class="btn btn-secondary btn-small" data-try-action="pin-and-check">Pin Span + Run Check</button>
-        </article>
-      </div>
-    </section>
-
-    <section class="toolbar-bar" aria-label="Workspace navigation and coprocessor controls">
-      <nav class="workspace-nav" aria-label="Workspace routes">
-        ${navLinksHtml}
-      </nav>
-      <div class="toolbar-actions">
-        <button type="button" id="btn-launch-pip" class="btn btn-primary">Open Document PiP (420×520)</button>
-        <button type="button" id="btn-toggle-docked" class="btn btn-secondary">Focus Docked Pane</button>
-        <button type="button" id="btn-toggle-nav-mode" class="btn btn-secondary" aria-pressed="true">Nav Mode: Navigation API</button>
-        <a id="btn-open-tab" class="btn btn-ghost" href="${escapeHtml(route.path)}" target="_blank" rel="noopener">Open Route in New Tab</a>
-      </div>
-    </section>
-
-    <div class="workspace-grid">
-      ${renderMainContentHtml(route)}
-      <aside id="docked-coprocessor" class="coprocessor-shell" aria-label="Coprocessor Pane">
-        <div class="coprocessor-loading">Initializing Coprocessor Pane…</div>
-      </aside>
-    </div>
-
-    <section class="inspector-section" aria-label="Protocol and edge telemetry">
-      <details class="wire-accordion" name="wire" open>
-        <summary>
-          <span>BroadcastChannel Wire Inspector (<code>${escapeHtml(CHANNEL_NAME)}</code>)</span>
-          <span class="wire-meta" id="wire-event-count">0 frames</span>
-        </summary>
-        <div class="wire-panel">
-          <div class="wire-actions">
-            <button type="button" id="btn-ping-bus" class="btn btn-small">Send PING_COPROCESSOR</button>
-            <button type="button" id="btn-simulate-invalid" class="btn btn-small">Test Schema Rejection</button>
-            <button type="button" id="btn-clear-wire" class="btn btn-small">Clear Log</button>
-          </div>
-          <pre class="code-view" tabindex="0"><code id="wire-log-code">Initializing BroadcastChannel listener on ${escapeHtml(CHANNEL_NAME)}...</code></pre>
+    <section id="developer-code" class="dev-blueprint" aria-label="How this lab is set up">
+      <div class="blueprint-header">
+        <span class="blueprint-eyebrow">How This Is Set Up</span>
+        <h2>Origin-Scoped Companion Window vs. Browser Extension</h2>
+        <p class="blueprint-intro">Keeping a persistent companion tool window synchronized across <code>/workspace/*</code> transitions using standard origin-scoped Web APIs instead of a Manifest V3 extension.</p>
+        <div class="blueprint-files" aria-label="Implementation source files">
+          <span class="blueprint-files-label">Source files:</span>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/pip-web-coprocessor/blob/main/src/worker.ts" target="_blank" rel="noopener noreferrer">src/worker.ts</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/pip-web-coprocessor/blob/main/public/lib/coprocessor-protocol.js" target="_blank" rel="noopener noreferrer">public/lib/coprocessor-protocol.js</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/pip-web-coprocessor/blob/main/public/pip-pane.css" target="_blank" rel="noopener noreferrer">public/pip-pane.css</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/pip-web-coprocessor/blob/main/public/app.js" target="_blank" rel="noopener noreferrer">public/app.js</a>
         </div>
-      </details>
-
-      <details class="wire-accordion" name="wire">
-        <summary>
-          <span>Live Coprocessor State &amp; Container Query Metrics</span>
-          <span class="wire-meta" id="state-seq-label">seq 0</span>
-        </summary>
-        <div class="wire-panel">
-          <pre class="code-view" tabindex="0"><code id="state-json-code">{}</code></pre>
+      </div>
+      <div class="blueprint-compare">
+        <div class="blueprint-col">
+          <span class="blueprint-col-label blueprint-label-today">Extension baseline (Manifest V3)</span>
+          <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">// manifest.json + extension service worker
+{
+  "manifest_version": 3,
+  "permissions": ["sidePanel", "tabs", "storage"],
+  "host_permissions": ["https://workspace.example/*"],
+  "background": { "service_worker": "sw.js" }
+}
+// background/sw.js
+chrome.tabs.onUpdated.addListener((tabId, info) =&gt; {
+  if (info.url) chrome.runtime.sendMessage({ tabId, url: info.url });
+});</code></pre>
         </div>
-      </details>
+        <div class="blueprint-col">
+          <span class="blueprint-col-label blueprint-label-future">Origin-scoped Web APIs (this lab)</span>
+          <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">// public/app.js — Document PiP + BroadcastChannel + Navigation API
+const hostChannel = new BroadcastChannel("pip_coprocessor_bus");
+const pipWin = await window.documentPictureInPicture.requestWindow({
+  width: 420,
+  height: 520,
+});
+copyStylesheetsToPipWindow(pipWin.document);
+createCoprocessorPane(pipWin.document, pipWin.document.body, "pip", options);
 
-      <details class="wire-accordion" name="wire">
-        <summary>
-          <span>Edge HTTP Headers, CSP &amp; Route Descriptor (<code>GET /api/routes</code>)</span>
-          <span class="wire-meta" id="edge-route-label">${escapeHtml(route.path)}</span>
-        </summary>
-        <div class="wire-panel">
-          <pre class="code-view" tabindex="0"><code id="edge-headers-code">Loading /api/routes descriptor...</code></pre>
+window.navigation.addEventListener("navigate", (event) =&gt; {
+  const destUrl = new URL(event.destination.url);
+  const route = getRouteByPath(destUrl.pathname);
+  if (route &amp;&amp; event.canIntercept) {
+    event.intercept({ handler: () =&gt; handleInterceptedRoute(route, destUrl, event.signal) });
+  }
+});</code></pre>
         </div>
+      </div>
+      <details class="blueprint-details blueprint-setup" open>
+        <summary>Page Markup, Protocol Schema &amp; Container Queries</summary>
+        <p class="blueprint-setup-note">Matches <code>src/worker.ts</code>, <code>public/lib/coprocessor-protocol.js</code>, <code>public/pip-pane.css</code>, and <code>public/app.js</code>.</p>
+        <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">&lt;!-- 1. Edge-rendered Workspace Shell (src/worker.ts -&gt; renderPageHtml) --&gt;
+&lt;link rel="stylesheet" href="/styles.css"&gt;
+&lt;link rel="stylesheet" href="/pip-pane.css"&gt;
+&lt;div class="workspace-grid"&gt;
+  &lt;main id="workspace-main" data-route-path="/" data-route-title="Coprocessor Workspace Overview"&gt;...&lt;/main&gt;
+  &lt;aside id="docked-coprocessor" class="coprocessor-shell" aria-label="Coprocessor Pane"&gt;&lt;/aside&gt;
+&lt;/div&gt;
+&lt;script type="module" src="/app.js"&gt;&lt;/script&gt;
+
+// 2. Protocol Schema &amp; @container Rules (coprocessor-protocol.js + pip-pane.css)
+export const CHANNEL_NAME = "pip_coprocessor_bus";
+export const VALID_MESSAGE_TYPES = ["ROUTE_SYNC", "PIN_NOTE", "RUN_CHECK", "CLEAR_NOTES", "PING_COPROCESSOR"];
+export const VALID_SOURCES = ["host", "pip", "docked", "tab"];
+/* public/pip-pane.css */
+.coprocessor-root { container: coprocessor / inline-size; display: grid; gap: 0.8rem; padding: 0.95rem; }
+.coprocessor-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
+@container (max-width: 380px) {
+  .coprocessor-header, .coprocessor-toolbar { flex-direction: column; align-items: stretch; }
+  .coprocessor-stats, .coprocessor-check-row, .coprocessor-note-form { grid-template-columns: minmax(0, 1fr); }
+}</code></pre>
       </details>
+      <details class="blueprint-details">
+        <summary>Same-Document Route Swap &amp; Reducer Contract</summary>
+        <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">// public/app.js — Navigation API handler swaps SSR #workspace-main without closing PiP
+const response = await fetch(destUrl.pathname, { signal, headers: { "X-Coprocessor-Nav": "navigation-api" } });
+const parsedDoc = new DOMParser().parseFromString(await response.text(), "text/html");
+const nextMain = parsedDoc.getElementById("workspace-main");
+const currentMain = document.getElementById("workspace-main");
+if (nextMain &amp;&amp; currentMain) {
+  currentMain.replaceWith(document.importNode(nextMain, true));
+}
+dispatchFromHost({ type: "ROUTE_SYNC", source: "host", timestamp: Date.now(), path: route.path, navigationMode: "navigation-api" });</code></pre>
+      </details>
+      <div class="blueprint-shifts">
+        <div class="blueprint-shift-card">
+          <span class="blueprint-shift-label">What is avoided</span>
+          <p>Manifest V3 packaging, store review, host permissions, and an extension background service worker just to keep a companion panel alive across origin routes.</p>
+        </div>
+        <div class="blueprint-shift-card">
+          <span class="blueprint-shift-label">What is explicit</span>
+          <p>Opener-owned <code>documentPictureInPicture.requestWindow()</code> lifecycle, schema validation in <code>validateCoprocessorMessage()</code>, Navigation API DOM swaps, and <code>#docked-coprocessor</code> fallback.</p>
+        </div>
+        <div class="blueprint-shift-card">
+          <span class="blueprint-shift-label">Platform limits tested</span>
+          <p><code>window.documentPictureInPicture</code> is Chromium-only and disallowed inside cross-origin iframes; full reloads close the opener-owned PiP window, so peer tabs rehydrate via <code>localStorage</code> and <code>BroadcastChannel</code>.</p>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -554,10 +519,13 @@ export default {
         const html = renderPageHtml(route);
         return new Response(request.method === "HEAD" ? null : html, {
           status: 200,
-          headers: buildSecurityHeaders({
-            "Content-Type": "text/html; charset=utf-8",
-            "X-Workspace-Route": route.path,
-          }),
+          headers: buildSecurityHeaders(
+            {
+              "Content-Type": "text/html; charset=utf-8",
+              "X-Workspace-Route": route.path,
+            },
+            "no-cache"
+          ),
         });
       }
 
@@ -572,7 +540,9 @@ export default {
         const assetResponse = await env.ASSETS.fetch(request);
         const headers = new Headers(assetResponse.headers);
         headers.set("X-Content-Type-Options", "nosniff");
+        headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
         headers.set("Content-Security-Policy", CSP_DIRECTIVES);
+        headers.set("Cache-Control", "no-cache");
         return new Response(assetResponse.body, {
           status: assetResponse.status,
           statusText: assetResponse.statusText,

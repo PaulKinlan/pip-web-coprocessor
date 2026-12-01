@@ -209,12 +209,14 @@ describe("Cloudflare Worker routes and CSP headers", () => {
     props: {},
   };
 
-  it("renders all 4 workspace routes with CSP frame-ancestors and concept-grid", async () => {
+  it("renders all 4 workspace routes with CSP frame-ancestors, no-cache headers, and hypothesis section", async () => {
     for (const route of WORKSPACE_ROUTES) {
       const req = new Request(`https://pip-web-coprocessor.example${route.path}`);
       const res = await worker.fetch(req, mockEnv, mockCtx);
       assert.equal(res.status, 200);
       assert.equal(res.headers.get("x-workspace-route"), route.path);
+      assert.equal(res.headers.get("cache-control"), "no-cache");
+      assert.equal(res.headers.get("x-frame-options"), null);
       assert.match(res.headers.get("content-type") ?? "", /^text\/html/);
       assert.equal(res.headers.get("content-security-policy"), buildCspHeader());
       assert.ok(
@@ -225,10 +227,36 @@ describe("Cloudflare Worker routes and CSP headers", () => {
 
       const html = await res.text();
       assert.ok(html.includes(`data-route-path="${route.path}"`));
-      assert.ok(html.includes('class="concept-grid"'));
+      assert.ok(html.includes('class="why-callout"'));
       assert.ok(html.includes("3 Things To Try"));
       assert.ok(html.includes('<details class="wire-accordion" name="wire" open>'));
+      assert.ok(
+        html.indexOf('id="live-demo"') < html.indexOf('id="developer-code"'),
+        "Live workspace should appear before developer setup section"
+      );
     }
+  });
+
+  it("applies no-cache and CSP headers to static assets served via env.ASSETS", async () => {
+    const assetEnv = {
+      ASSETS: {
+        async fetch() {
+          return new Response("body {}", {
+            status: 200,
+            headers: { "Content-Type": "text/css; charset=utf-8" },
+          });
+        },
+      },
+    };
+    const res = await worker.fetch(
+      new Request("https://pip-web-coprocessor.example/styles.css"),
+      assetEnv,
+      mockCtx
+    );
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("cache-control"), "no-cache");
+    assert.equal(res.headers.get("x-frame-options"), null);
+    assert.equal(res.headers.get("content-security-policy"), buildCspHeader());
   });
 
   it("serves GET /api/routes and rejects unsupported methods and unknown workspace routes", async () => {
