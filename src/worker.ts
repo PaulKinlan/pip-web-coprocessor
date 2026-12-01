@@ -339,6 +339,76 @@ export function renderPageHtml(route: WorkspaceRoute): string {
       </aside>
     </div>
 
+    <section class="dev-blueprint" aria-label="Developer code and future of web development blueprint">
+      <div class="blueprint-header">
+        <span class="blueprint-eyebrow">Developer Code &amp; Future of Web Development</span>
+        <h2>What You Actually Write With This Pattern</h2>
+        <p class="blueprint-intro">Keeping a persistent companion tool window synchronized across <code>/workspace/*</code> transitions using origin-scoped Web APIs instead of a privileged browser extension.</p>
+      </div>
+      <div class="blueprint-compare">
+        <div class="blueprint-col">
+          <span class="blueprint-col-label blueprint-label-today">Today's pattern (the friction)</span>
+          <pre class="code-view blueprint-code" tabindex="0"><code>// manifest.json + extension background script (required today)
+{
+  "manifest_version": 3,
+  "permissions": ["sidePanel", "tabs", "storage"],
+  "host_permissions": ["https://workspace.example/*"],
+  "background": { "service_worker": "sw.js" }
+}
+// background/sw.js
+chrome.tabs.onUpdated.addListener((tabId, info) =&gt; {
+  if (info.url) chrome.runtime.sendMessage({ tabId, url: info.url });
+});</code></pre>
+        </div>
+        <div class="blueprint-col">
+          <span class="blueprint-col-label blueprint-label-future">With this pattern (what you author)</span>
+          <pre class="code-view blueprint-code" tabindex="0"><code>// Standard origin script (public/app.js): Document PiP + BroadcastChannel
+const bus = new BroadcastChannel("pip_coprocessor_bus");
+const pipWin = await window.documentPictureInPicture.requestWindow({
+  width: 420,
+  height: 520,
+});
+copyStylesheetsToPipWindow(pipWin.document);
+createCoprocessorPane(pipWin.document, pipWin.document.body, "pip", handlers);
+
+window.navigation.addEventListener("navigate", (event) =&gt; {
+  const route = getRouteByPath(new URL(event.destination.url).pathname);
+  if (route &amp;&amp; event.canIntercept) {
+    event.intercept({ handler: () =&gt; handleInterceptedRoute(route, event.destination.url, event.signal) });
+  }
+});</code></pre>
+        </div>
+      </div>
+      <details class="blueprint-details" open>
+        <summary>Core Plumbing Required Today (Browser + Edge / Protocol Contract)</summary>
+        <pre class="code-view blueprint-code" tabindex="0"><code>// public/app.js + public/lib/coprocessor-protocol.js + public/pip-pane.css
+const parsedDoc = new DOMParser().parseFromString(await res.text(), "text/html");
+document.getElementById("workspace-main").replaceWith(
+  document.importNode(parsedDoc.getElementById("workspace-main"), true)
+);
+bus.postMessage({ type: "ROUTE_SYNC", source: "host", timestamp: Date.now(), path: route.path });
+// validateCoprocessorMessage(msg) enforces schema invariants before state updates
+// CSS Container Queries adapt layout inside both 420x520 PiP and #docked-coprocessor:
+// .coprocessor-root { container: coprocessor / inline-size; }
+// @container (max-width: 380px) { .coprocessor-stats { grid-template-columns: minmax(0, 1fr); } }
+// src/worker.ts serves / and /workspace/* with CSP + X-Workspace-Route headers</code></pre>
+      </details>
+      <div class="blueprint-shifts">
+        <div class="blueprint-shift-card">
+          <span class="blueprint-shift-label">What disappears</span>
+          <p>Packaging, permission grants, and background service workers for a Manifest V3 extension just to hold an auxiliary tool panel across route clicks.</p>
+        </div>
+        <div class="blueprint-shift-card">
+          <span class="blueprint-shift-label">What becomes explicit</span>
+          <p>Opener-scoped <code>documentPictureInPicture.requestWindow()</code> lifecycle, typed <code>validateCoprocessorMessage()</code> checks, Navigation API <code>#workspace-main</code> swaps, and <code>#docked-coprocessor</code> fallback.</p>
+        </div>
+        <div class="blueprint-shift-card">
+          <span class="blueprint-shift-label">Platform gaps remaining</span>
+          <p><code>window.documentPictureInPicture</code> is Chromium-only and blocked in cross-origin frames; full reloads close the opener-owned PiP window, requiring secondary tabs to rehydrate via <code>localStorage</code> and <code>BroadcastChannel</code>.</p>
+        </div>
+      </div>
+    </section>
+
     <section class="inspector-section" aria-label="Protocol and edge telemetry">
       <details class="wire-accordion" name="wire" open>
         <summary>
