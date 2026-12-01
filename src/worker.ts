@@ -204,6 +204,132 @@ export function renderPageHtml(route: WorkspaceRoute): string {
         </div>
       </div>
     </section>
+    <nav class="lab-jump-bar" aria-label="Quick section navigation">
+      <a class="jump-pill jump-pill-code" href="#developer-code">&lt;/&gt; Code &amp; Page Setup</a>
+      <a class="jump-pill jump-pill-demo" href="#live-demo">&#9654; Skip to Live Interactive Demo</a>
+    </nav>
+    <section id="developer-code" class="dev-blueprint" aria-label="Developer code and future of web development blueprint">
+      <div class="blueprint-header">
+        <span class="blueprint-eyebrow">Developer Code &amp; Future of Web Development</span>
+        <h2>What You Actually Write With This Pattern</h2>
+        <p class="blueprint-intro">Keeping a persistent companion tool window synchronized across <code>/workspace/*</code> transitions using origin-scoped Web APIs instead of a privileged browser extension.</p>
+        <div class="blueprint-files" aria-label="Real implementation source files">
+          <span class="blueprint-files-label">Real source files:</span>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/pip-web-coprocessor/blob/main/src/worker.ts" target="_blank" rel="noopener noreferrer">src/worker.ts</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/pip-web-coprocessor/blob/main/public/lib/coprocessor-protocol.js" target="_blank" rel="noopener noreferrer">public/lib/coprocessor-protocol.js</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/pip-web-coprocessor/blob/main/public/pip-pane.css" target="_blank" rel="noopener noreferrer">public/pip-pane.css</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/pip-web-coprocessor/blob/main/public/app.js" target="_blank" rel="noopener noreferrer">public/app.js</a>
+        </div>
+      </div>
+      <div class="blueprint-compare">
+        <div class="blueprint-col">
+          <span class="blueprint-col-label blueprint-label-today">Today's pattern (the friction)</span>
+          <pre class="code-view blueprint-code" tabindex="0"><code>// manifest.json + extension background script (required today)
+{
+  "manifest_version": 3,
+  "permissions": ["sidePanel", "tabs", "storage"],
+  "host_permissions": ["https://workspace.example/*"],
+  "background": { "service_worker": "sw.js" }
+}
+// background/sw.js
+chrome.tabs.onUpdated.addListener((tabId, info) =&gt; {
+  if (info.url) chrome.runtime.sendMessage({ tabId, url: info.url });
+});</code></pre>
+        </div>
+        <div class="blueprint-col">
+          <span class="blueprint-col-label blueprint-label-future">With this pattern (what you author)</span>
+          <pre class="code-view blueprint-code" tabindex="0"><code>// Standard origin script (public/app.js): Document PiP + BroadcastChannel
+const bus = new BroadcastChannel("pip_coprocessor_bus");
+const pipWin = await window.documentPictureInPicture.requestWindow({
+  width: 420,
+  height: 520,
+});
+copyStylesheetsToPipWindow(pipWin.document);
+createCoprocessorPane(pipWin.document, pipWin.document.body, "pip", handlers);
+
+window.navigation.addEventListener("navigate", (event) =&gt; {
+  const route = getRouteByPath(new URL(event.destination.url).pathname);
+  if (route &amp;&amp; event.canIntercept) {
+    event.intercept({ handler: () =&gt; handleInterceptedRoute(route, event.destination.url, event.signal) });
+  }
+});</code></pre>
+        </div>
+      </div>
+      <details class="blueprint-details blueprint-setup" open>
+        <summary>Complete Page Setup: Real Definition, HTML Markup &amp; Wiring</summary>
+        <p class="blueprint-setup-note">Edge-rendered workspace markup from <code>src/worker.ts</code>, the full <code>CoprocessorMessage</code> schema from <code>public/lib/coprocessor-protocol.js</code>, container-query companion rules from <code>public/pip-pane.css</code>, and Document PiP plus Navigation API wiring in <code>public/app.js</code>.</p>
+        <pre class="code-view blueprint-code" tabindex="0"><code>&lt;!-- 1. Page HTML Setup (src/worker.ts -&gt; renderPageHtml) --&gt;
+&lt;link rel="stylesheet" href="/styles.css"&gt;
+&lt;link rel="stylesheet" href="/pip-pane.css"&gt;
+&lt;div class="workspace-grid"&gt;
+  &lt;main id="workspace-main" data-route-path="/" data-route-title="Coprocessor Workspace Overview"&gt;...&lt;/main&gt;
+  &lt;aside id="docked-coprocessor" class="coprocessor-shell" aria-label="Coprocessor Pane"&gt;&lt;/aside&gt;
+&lt;/div&gt;
+&lt;script type="module" src="/app.js"&gt;&lt;/script&gt;
+
+// 2. Concrete Protocol Schema &amp; @container Styles (coprocessor-protocol.js + pip-pane.css)
+export const CHANNEL_NAME = "pip_coprocessor_bus";
+export const VALID_MESSAGE_TYPES = ["ROUTE_SYNC", "PIN_NOTE", "RUN_CHECK", "CLEAR_NOTES", "PING_COPROCESSOR"];
+export const VALID_SOURCES = ["host", "pip", "docked", "tab"];
+// CoprocessorMessage discriminated union validated by validateCoprocessorMessage(msg):
+//   { type: "ROUTE_SYNC",       source, timestamp, path, navigationMode?, documentTitle?, senderId? }
+//   { type: "PIN_NOTE",         source, timestamp, path, note: { id, text, spanId?, tag? }, senderId? }
+//   { type: "RUN_CHECK",        source, timestamp, path, checkId, status?: "pending"|"passed"|"failed", senderId? }
+//   { type: "CLEAR_NOTES",      source, timestamp, scope?: "all"|"route", path?, senderId? }
+//   { type: "PING_COPROCESSOR", source, timestamp, nonce?, activePath?, senderId? }
+/* public/pip-pane.css */
+.coprocessor-root { container: coprocessor / inline-size; display: grid; gap: 0.8rem; padding: 0.95rem; }
+.coprocessor-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
+@container (max-width: 380px) {
+  .coprocessor-header, .coprocessor-toolbar { flex-direction: column; align-items: stretch; }
+  .coprocessor-stats, .coprocessor-check-row, .coprocessor-note-form { grid-template-columns: minmax(0, 1fr); }
+}
+
+// 3. Page Bootstrap &amp; Edge Worker Wiring (public/app.js + src/worker.ts)
+const hostChannel = new BroadcastChannel(CHANNEL_NAME);
+const pipWin = await window.documentPictureInPicture.requestWindow({ width: 420, height: 520 });
+copyStylesheetsToPipWindow(pipWin.document);
+pipWin.document.body.className = "pip-window-body";
+createCoprocessorPane(pipWin.document, pipWin.document.body, "pip", handlers);
+window.navigation.addEventListener("navigate", (event) =&gt; {
+  const destUrl = new URL(event.destination.url);
+  const route = getRouteByPath(destUrl.pathname);
+  if (route &amp;&amp; event.canIntercept) {
+    event.intercept({ handler: () =&gt; handleInterceptedRoute(route, destUrl, event.signal) });
+  }
+});
+// src/worker.ts handles GET / and /workspace/{specs,audit,notes} with CSP + X-Workspace-Route</code></pre>
+      </details>
+      <details class="blueprint-details">
+        <summary>Core Plumbing Required Today (Browser + Edge / Protocol Contract)</summary>
+        <pre class="code-view blueprint-code" tabindex="0"><code>// public/app.js + public/lib/coprocessor-protocol.js + public/pip-pane.css
+const parsedDoc = new DOMParser().parseFromString(await res.text(), "text/html");
+document.getElementById("workspace-main").replaceWith(
+  document.importNode(parsedDoc.getElementById("workspace-main"), true)
+);
+bus.postMessage({ type: "ROUTE_SYNC", source: "host", timestamp: Date.now(), path: route.path });
+// validateCoprocessorMessage(msg) enforces schema invariants before state updates
+// CSS Container Queries adapt layout inside both 420x520 PiP and #docked-coprocessor:
+// .coprocessor-root { container: coprocessor / inline-size; }
+// @container (max-width: 380px) { .coprocessor-stats { grid-template-columns: minmax(0, 1fr); } }
+// src/worker.ts serves / and /workspace/* with CSP + X-Workspace-Route headers</code></pre>
+      </details>
+      <div class="blueprint-shifts">
+        <div class="blueprint-shift-card">
+          <span class="blueprint-shift-label">What disappears</span>
+          <p>Packaging, permission grants, and background service workers for a Manifest V3 extension just to hold an auxiliary tool panel across route clicks.</p>
+        </div>
+        <div class="blueprint-shift-card">
+          <span class="blueprint-shift-label">What becomes explicit</span>
+          <p>Opener-scoped <code>documentPictureInPicture.requestWindow()</code> lifecycle, typed <code>validateCoprocessorMessage()</code> checks, Navigation API <code>#workspace-main</code> swaps, and <code>#docked-coprocessor</code> fallback.</p>
+        </div>
+        <div class="blueprint-shift-card">
+          <span class="blueprint-shift-label">Platform gaps remaining</span>
+          <p><code>window.documentPictureInPicture</code> is Chromium-only and blocked in cross-origin frames; full reloads close the opener-owned PiP window, requiring secondary tabs to rehydrate via <code>localStorage</code> and <code>BroadcastChannel</code>.</p>
+        </div>
+      </div>
+    </section>
+    <div id="live-demo" class="live-demo-anchor" tabindex="-1"></div>
 
     <section class="concept-grid" aria-label="Core architecture concepts">
       <article class="concept-card">
@@ -338,128 +464,6 @@ export function renderPageHtml(route: WorkspaceRoute): string {
         <div class="coprocessor-loading">Initializing Coprocessor Pane…</div>
       </aside>
     </div>
-
-    <section class="dev-blueprint" aria-label="Developer code and future of web development blueprint">
-      <div class="blueprint-header">
-        <span class="blueprint-eyebrow">Developer Code &amp; Future of Web Development</span>
-        <h2>What You Actually Write With This Pattern</h2>
-        <p class="blueprint-intro">Keeping a persistent companion tool window synchronized across <code>/workspace/*</code> transitions using origin-scoped Web APIs instead of a privileged browser extension.</p>
-        <div class="blueprint-files" aria-label="Real implementation source files">
-          <span class="blueprint-files-label">Real source files:</span>
-          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/pip-web-coprocessor/blob/main/src/worker.ts" target="_blank" rel="noopener noreferrer">src/worker.ts</a>
-          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/pip-web-coprocessor/blob/main/public/lib/coprocessor-protocol.js" target="_blank" rel="noopener noreferrer">public/lib/coprocessor-protocol.js</a>
-          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/pip-web-coprocessor/blob/main/public/pip-pane.css" target="_blank" rel="noopener noreferrer">public/pip-pane.css</a>
-          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/pip-web-coprocessor/blob/main/public/app.js" target="_blank" rel="noopener noreferrer">public/app.js</a>
-        </div>
-      </div>
-      <div class="blueprint-compare">
-        <div class="blueprint-col">
-          <span class="blueprint-col-label blueprint-label-today">Today's pattern (the friction)</span>
-          <pre class="code-view blueprint-code" tabindex="0"><code>// manifest.json + extension background script (required today)
-{
-  "manifest_version": 3,
-  "permissions": ["sidePanel", "tabs", "storage"],
-  "host_permissions": ["https://workspace.example/*"],
-  "background": { "service_worker": "sw.js" }
-}
-// background/sw.js
-chrome.tabs.onUpdated.addListener((tabId, info) =&gt; {
-  if (info.url) chrome.runtime.sendMessage({ tabId, url: info.url });
-});</code></pre>
-        </div>
-        <div class="blueprint-col">
-          <span class="blueprint-col-label blueprint-label-future">With this pattern (what you author)</span>
-          <pre class="code-view blueprint-code" tabindex="0"><code>// Standard origin script (public/app.js): Document PiP + BroadcastChannel
-const bus = new BroadcastChannel("pip_coprocessor_bus");
-const pipWin = await window.documentPictureInPicture.requestWindow({
-  width: 420,
-  height: 520,
-});
-copyStylesheetsToPipWindow(pipWin.document);
-createCoprocessorPane(pipWin.document, pipWin.document.body, "pip", handlers);
-
-window.navigation.addEventListener("navigate", (event) =&gt; {
-  const route = getRouteByPath(new URL(event.destination.url).pathname);
-  if (route &amp;&amp; event.canIntercept) {
-    event.intercept({ handler: () =&gt; handleInterceptedRoute(route, event.destination.url, event.signal) });
-  }
-});</code></pre>
-        </div>
-      </div>
-      <details class="blueprint-details blueprint-setup" open>
-        <summary>Complete Page Setup: Real Definition, HTML Markup &amp; Wiring</summary>
-        <p class="blueprint-setup-note">Edge-rendered workspace markup from <code>src/worker.ts</code>, the full <code>CoprocessorMessage</code> schema from <code>public/lib/coprocessor-protocol.js</code>, container-query companion rules from <code>public/pip-pane.css</code>, and Document PiP plus Navigation API wiring in <code>public/app.js</code>.</p>
-        <pre class="code-view blueprint-code" tabindex="0"><code>&lt;!-- 1. Page HTML Setup (src/worker.ts -&gt; renderPageHtml) --&gt;
-&lt;link rel="stylesheet" href="/styles.css"&gt;
-&lt;link rel="stylesheet" href="/pip-pane.css"&gt;
-&lt;div class="workspace-grid"&gt;
-  &lt;main id="workspace-main" data-route-path="/" data-route-title="Coprocessor Workspace Overview"&gt;...&lt;/main&gt;
-  &lt;aside id="docked-coprocessor" class="coprocessor-shell" aria-label="Coprocessor Pane"&gt;&lt;/aside&gt;
-&lt;/div&gt;
-&lt;script type="module" src="/app.js"&gt;&lt;/script&gt;
-
-// 2. Concrete Protocol Schema &amp; @container Styles (coprocessor-protocol.js + pip-pane.css)
-export const CHANNEL_NAME = "pip_coprocessor_bus";
-export const VALID_MESSAGE_TYPES = ["ROUTE_SYNC", "PIN_NOTE", "RUN_CHECK", "CLEAR_NOTES", "PING_COPROCESSOR"];
-export const VALID_SOURCES = ["host", "pip", "docked", "tab"];
-// CoprocessorMessage discriminated union validated by validateCoprocessorMessage(msg):
-//   { type: "ROUTE_SYNC",       source, timestamp, path, navigationMode?, documentTitle?, senderId? }
-//   { type: "PIN_NOTE",         source, timestamp, path, note: { id, text, spanId?, tag? }, senderId? }
-//   { type: "RUN_CHECK",        source, timestamp, path, checkId, status?: "pending"|"passed"|"failed", senderId? }
-//   { type: "CLEAR_NOTES",      source, timestamp, scope?: "all"|"route", path?, senderId? }
-//   { type: "PING_COPROCESSOR", source, timestamp, nonce?, activePath?, senderId? }
-/* public/pip-pane.css */
-.coprocessor-root { container: coprocessor / inline-size; display: grid; gap: 0.8rem; padding: 0.95rem; }
-.coprocessor-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
-@container (max-width: 380px) {
-  .coprocessor-header, .coprocessor-toolbar { flex-direction: column; align-items: stretch; }
-  .coprocessor-stats, .coprocessor-check-row, .coprocessor-note-form { grid-template-columns: minmax(0, 1fr); }
-}
-
-// 3. Page Bootstrap &amp; Edge Worker Wiring (public/app.js + src/worker.ts)
-const hostChannel = new BroadcastChannel(CHANNEL_NAME);
-const pipWin = await window.documentPictureInPicture.requestWindow({ width: 420, height: 520 });
-copyStylesheetsToPipWindow(pipWin.document);
-pipWin.document.body.className = "pip-window-body";
-createCoprocessorPane(pipWin.document, pipWin.document.body, "pip", handlers);
-window.navigation.addEventListener("navigate", (event) =&gt; {
-  const destUrl = new URL(event.destination.url);
-  const route = getRouteByPath(destUrl.pathname);
-  if (route &amp;&amp; event.canIntercept) {
-    event.intercept({ handler: () =&gt; handleInterceptedRoute(route, destUrl, event.signal) });
-  }
-});
-// src/worker.ts handles GET / and /workspace/{specs,audit,notes} with CSP + X-Workspace-Route</code></pre>
-      </details>
-      <details class="blueprint-details" open>
-        <summary>Core Plumbing Required Today (Browser + Edge / Protocol Contract)</summary>
-        <pre class="code-view blueprint-code" tabindex="0"><code>// public/app.js + public/lib/coprocessor-protocol.js + public/pip-pane.css
-const parsedDoc = new DOMParser().parseFromString(await res.text(), "text/html");
-document.getElementById("workspace-main").replaceWith(
-  document.importNode(parsedDoc.getElementById("workspace-main"), true)
-);
-bus.postMessage({ type: "ROUTE_SYNC", source: "host", timestamp: Date.now(), path: route.path });
-// validateCoprocessorMessage(msg) enforces schema invariants before state updates
-// CSS Container Queries adapt layout inside both 420x520 PiP and #docked-coprocessor:
-// .coprocessor-root { container: coprocessor / inline-size; }
-// @container (max-width: 380px) { .coprocessor-stats { grid-template-columns: minmax(0, 1fr); } }
-// src/worker.ts serves / and /workspace/* with CSP + X-Workspace-Route headers</code></pre>
-      </details>
-      <div class="blueprint-shifts">
-        <div class="blueprint-shift-card">
-          <span class="blueprint-shift-label">What disappears</span>
-          <p>Packaging, permission grants, and background service workers for a Manifest V3 extension just to hold an auxiliary tool panel across route clicks.</p>
-        </div>
-        <div class="blueprint-shift-card">
-          <span class="blueprint-shift-label">What becomes explicit</span>
-          <p>Opener-scoped <code>documentPictureInPicture.requestWindow()</code> lifecycle, typed <code>validateCoprocessorMessage()</code> checks, Navigation API <code>#workspace-main</code> swaps, and <code>#docked-coprocessor</code> fallback.</p>
-        </div>
-        <div class="blueprint-shift-card">
-          <span class="blueprint-shift-label">Platform gaps remaining</span>
-          <p><code>window.documentPictureInPicture</code> is Chromium-only and blocked in cross-origin frames; full reloads close the opener-owned PiP window, requiring secondary tabs to rehydrate via <code>localStorage</code> and <code>BroadcastChannel</code>.</p>
-        </div>
-      </div>
-    </section>
 
     <section class="inspector-section" aria-label="Protocol and edge telemetry">
       <details class="wire-accordion" name="wire" open>
