@@ -188,6 +188,23 @@ export function renderPageHtml(route: WorkspaceRoute): string {
       </dl>
     </section>
 
+    <section class="why-callout" aria-label="Why this lab exists and what it is useful for">
+      <div class="why-callout-grid">
+        <div class="why-callout-item">
+          <span class="why-label">Why this exists</span>
+          <p>In-page helper panels vanish whenever you click links across routes unless you bundle the tool as a separate browser extension.</p>
+        </div>
+        <div class="why-callout-item">
+          <span class="why-label">What it is good for</span>
+          <p>Keeping a floating Document Picture-in-Picture (<code>documentPictureInPicture</code>) or docked companion pane synchronized across <code>/workspace/*</code> views using <code>BroadcastChannel</code>, the Navigation API, and CSS Container Queries.</p>
+        </div>
+        <div class="why-callout-item">
+          <span class="why-label">What to try first</span>
+          <p>Click <strong>Open Document PiP (420×520)</strong> or <strong>Focus Docked Pane</strong>, switch between the <code>Overview</code>, <code>Specs</code>, <code>Audit</code>, and <code>Notes</code> tabs to observe state persistence, and use <strong>Pin Note</strong> or <strong>Pin Span to Coprocessor</strong> to pin notes into the main document.</p>
+        </div>
+      </div>
+    </section>
+
     <section class="concept-grid" aria-label="Core architecture concepts">
       <article class="concept-card">
         <p class="concept-index">1. The Problem</p>
