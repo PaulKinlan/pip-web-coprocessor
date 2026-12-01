@@ -1,0 +1,298 @@
+/* Coprocessor Pane Styles (shared across Document PiP Window and #docked-coprocessor) */
+
+body.pip-window-body {
+  margin: 0;
+  padding: 0.75rem;
+  background-color: #f6f3ec;
+  color: #161614;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  min-block-size: 100dvh;
+}
+
+.coprocessor-root {
+  container: coprocessor / inline-size;
+  background-color: #ffffff;
+  color: #161614;
+  display: grid;
+  gap: 0.8rem;
+  padding: 0.95rem;
+}
+
+body.pip-window-body .coprocessor-root {
+  border: 1px solid #cfc8b8;
+  border-radius: 8px;
+}
+
+.coprocessor-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+  border-block-end: 1px solid #e4dfd3;
+  padding-block-end: 0.7rem;
+}
+
+.coprocessor-title-group {
+  min-inline-size: 0;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.coprocessor-kicker {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.coprocessor-title {
+  margin: 0;
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.coprocessor-mode-pill {
+  flex: 0 0 auto;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.68rem;
+  padding: 0.16rem 0.48rem;
+  border-radius: 999px;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  white-space: nowrap;
+}
+
+.coprocessor-mode-pill[data-mode="pip"] {
+  background-color: #f0fdf4;
+  border-color: #86efac;
+  color: #166534;
+}
+
+/* Stats strip adapts via @container */
+.coprocessor-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.coprocessor-stat-box {
+  background-color: #faf8f4;
+  border: 1px solid #e4dfd3;
+  border-radius: 6px;
+  padding: 0.45rem 0.55rem;
+  min-inline-size: 0;
+}
+
+.coprocessor-stat-label {
+  display: block;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.64rem;
+  text-transform: uppercase;
+  color: #57534e;
+}
+
+.coprocessor-stat-value {
+  display: block;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #161614;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coprocessor-container-meter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.7rem;
+  color: #57534e;
+  background-color: #faf8f4;
+  border: 1px solid #e4dfd3;
+  border-radius: 5px;
+  padding: 0.35rem 0.55rem;
+}
+
+.coprocessor-layout-tag::before {
+  content: "Wide (>380px)";
+  color: #166534;
+  font-weight: 600;
+}
+
+/* Action bar inside coprocessor */
+.coprocessor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.coprocessor-section {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.coprocessor-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.coprocessor-section-title {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #57534e;
+}
+
+.coprocessor-checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.coprocessor-check-row {
+  background-color: #faf8f4;
+  border: 1px solid #e4dfd3;
+  border-radius: 6px;
+  padding: 0.5rem 0.6rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.45rem 0.6rem;
+}
+
+.coprocessor-check-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #161614;
+}
+
+.coprocessor-check-status {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.68rem;
+  color: #57534e;
+}
+
+.coprocessor-check-status[data-status="passed"] {
+  color: #166534;
+  font-weight: 600;
+}
+
+/* Quick Note Form */
+.coprocessor-note-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.45rem;
+}
+
+.coprocessor-input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 0.42rem 0.6rem;
+  border: 1px solid #cfc8b8;
+  border-radius: 5px;
+  background-color: #ffffff;
+  color: #161614;
+  font-family: "Inter", sans-serif;
+  font-size: 0.82rem;
+}
+
+.coprocessor-notes-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.4rem;
+  max-block-size: 180px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.coprocessor-note-item {
+  background-color: #faf8f4;
+  border: 1px solid #e4dfd3;
+  border-radius: 5px;
+  padding: 0.45rem 0.55rem;
+  font-size: 0.78rem;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.coprocessor-note-route {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.68rem;
+  color: #1d4ed8;
+}
+
+.coprocessor-empty {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #57534e;
+  font-style: italic;
+}
+
+/* Docked placeholder when Document PiP window is active */
+.pip-active-placeholder {
+  padding: 1.1rem;
+  display: grid;
+  gap: 0.75rem;
+  background-color: #f0fdf4;
+  color: #161614;
+}
+
+.pip-active-placeholder h3 {
+  margin: 0;
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 1.12rem;
+  color: #166534;
+}
+
+.pip-active-placeholder p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #161614;
+}
+
+/* Container Query Adaptation for narrow PiP window or narrow docked column */
+@container (max-width: 380px) {
+  .coprocessor-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .coprocessor-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coprocessor-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .coprocessor-check-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coprocessor-note-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coprocessor-layout-tag::before {
+    content: "Compact (<=380px)";
+    color: #1d4ed8;
+    font-weight: 600;
+  }
+}
