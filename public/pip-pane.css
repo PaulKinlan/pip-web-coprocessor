@@ -212,7 +212,8 @@ body.pip-window-body .coprocessor-root {
   font-size: 0.76rem;
   line-height: 1.4;
   color: var(--pip-ink-muted);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .coprocessor-dom-actions {
@@ -226,7 +227,8 @@ body.pip-window-body .coprocessor-root {
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.7rem;
   color: var(--pip-accent);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .coprocessor-checks {
@@ -275,7 +277,8 @@ body.pip-window-body .coprocessor-root {
   font-size: 0.72rem;
   line-height: 1.35;
   color: var(--pip-ink-muted);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 /* Quick Note Form */
@@ -316,7 +319,8 @@ body.pip-window-body .coprocessor-root {
   font-size: 0.78rem;
   display: grid;
   gap: 0.2rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
   color: var(--pip-ink);
 }
 
