@@ -65,7 +65,7 @@ export function renderMainContentHtml(route: WorkspaceRoute): string {
     <section class="workspace-block" aria-labelledby="spans-heading">
       <div class="block-header">
         <h3 id="spans-heading">Inspectable Document Spans</h3>
-        <span class="block-hint">Pin a span or select any text below to transmit a <code>PIN_NOTE</code> frame over <code>${escapeHtml(CHANNEL_NAME)}</code>.</span>
+        <span class="block-hint">Pin a passage or highlight text below to send a live note over <code>${escapeHtml(CHANNEL_NAME)}</code> to the companion window.</span>
       </div>
       <div class="spans-list">
         ${spansHtml}
@@ -74,8 +74,11 @@ export function renderMainContentHtml(route: WorkspaceRoute): string {
 
     <section class="workspace-block" aria-labelledby="checklist-heading">
       <div class="block-header">
-        <h3 id="checklist-heading">Route Runtime &amp; Verification Probes</h3>
-        <button type="button" class="btn btn-small" data-run-all-checks="${escapeHtml(route.path)}">Run All Route Checks</button>
+        <div>
+          <h3 id="checklist-heading">Live Runtime &amp; Browser Checks</h3>
+          <span class="block-hint">Each check inspects real browser APIs, CSP headers, or synced state rather than returning canned results.</span>
+        </div>
+        <button type="button" class="btn btn-small" data-run-all-checks="${escapeHtml(route.path)}">Run All Checks</button>
       </div>
       <ul class="checklist-list">
         ${checklistHtml}
@@ -84,7 +87,10 @@ export function renderMainContentHtml(route: WorkspaceRoute): string {
 
     <section class="workspace-block" aria-labelledby="ledger-heading">
       <div class="block-header">
-        <h3 id="ledger-heading">Synchronized Notes Ledger</h3>
+        <div>
+          <h3 id="ledger-heading">Synchronized Notes Ledger</h3>
+          <span class="block-hint">Notes pinned here or in the floating companion stay in sync across route changes and extra tabs.</span>
+        </div>
         <button type="button" class="btn btn-small" data-clear-all-notes>Clear All Notes</button>
       </div>
       <div id="host-notes-ledger" class="notes-ledger">
@@ -98,15 +104,15 @@ export function renderArchitectureDiagramHtml(): string {
   return `<figure class="diagram-card" aria-labelledby="arch-title">
       <div class="arch-head">
         <span class="arch-kicker">Architecture</span>
-        <span id="arch-title" class="arch-heading">Multi-route host documents, BroadcastChannel bus &amp; Document PiP surface</span>
+        <span id="arch-title" class="arch-heading">How multi-page routes stay synced with a floating companion window</span>
       </div>
 
       <div class="arch-origin-zone">
         <div class="arch-zone-label">Same-Origin Browser Boundary · Origin-scoped DOM, BroadcastChannel &amp; localStorage</div>
         <div class="arch-flow">
           <section class="arch-node arch-node-client" aria-label="Multi-page host routes">
-            <span class="arch-node-tag">Opener Document</span>
-            <h3 class="arch-node-title">Multi-Page Host Routes</h3>
+            <span class="arch-node-tag">Host Page</span>
+            <h3 class="arch-node-title">Multi-Page Workspace Routes</h3>
             <div class="arch-chip-row" aria-label="Workspace route paths">
               <span class="arch-chip arch-chip-neutral">/</span>
               <span class="arch-chip arch-chip-neutral">/workspace/specs</span>
@@ -115,34 +121,34 @@ export function renderArchitectureDiagramHtml(): string {
             </div>
             <code class="arch-code-pill">navigation.addEventListener("navigate")</code>
             <ul class="arch-bullets">
-              <li><code>event.intercept()</code> swaps <code>#workspace-main</code> without unloading the opener</li>
-              <li>Re-applies reversible host DOM highlights across route swaps</li>
-              <li>Peer tabs synchronize across full reloads via origin storage</li>
+              <li><code>event.intercept()</code> swaps <code>#workspace-main</code> without closing the PiP window</li>
+              <li>Re-applies reversible host text highlights when returning to a route</li>
+              <li>Extra tabs reload state from origin <code>localStorage</code></li>
             </ul>
           </section>
 
           <div class="arch-connector" aria-hidden="true">
-            <span class="arch-edge-label">ROUTE_SYNC / PIN</span>
+            <span class="arch-edge-label">Route &amp; note sync</span>
             <svg class="arch-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none">
               <path d="M12 4v14m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </div>
 
           <section class="arch-node arch-node-broker" aria-label="BroadcastChannel Bus">
-            <span class="arch-node-tag">Protocol Bus</span>
+            <span class="arch-node-tag">Message Bus</span>
             <h3 class="arch-node-title">BroadcastChannel <code class="arch-inline-file">${escapeHtml(CHANNEL_NAME)}</code></h3>
             <code class="arch-code-pill">new BroadcastChannel("${escapeHtml(CHANNEL_NAME)}")</code>
             <ol class="arch-steps">
-              <li><code>validateCoprocessorMessage()</code> enforces route, type, and length bounds</li>
-              <li><code>applyCoprocessorState()</code> computes pure next state snapshot</li>
-              <li>Structured clone delivers frames to local pane and peer tabs</li>
-              <li><code>localStorage</code> hydrates newly opened tabs on full reload</li>
+              <li>Validates message type, route path, and text length bounds</li>
+              <li>Applies each valid event through a pure state reducer</li>
+              <li>Delivers structured-clone updates to the companion pane and peer tabs</li>
+              <li>Persists snapshots in <code>localStorage</code> for newly opened tabs</li>
             </ol>
-            <p class="arch-footnote">Malformed frames are logged as <code>REJECTED</code> and never reach the reducer.</p>
+            <p class="arch-footnote">Malformed messages are logged as <code>REJECTED</code> and never mutate state.</p>
           </section>
 
           <div class="arch-connector" aria-hidden="true">
-            <span class="arch-edge-label">STATE / COMMANDS</span>
+            <span class="arch-edge-label">State &amp; checks</span>
             <svg class="arch-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none">
               <path d="M12 4v14m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
@@ -151,20 +157,20 @@ export function renderArchitectureDiagramHtml(): string {
           <div class="arch-outcomes" aria-label="Coprocessor rendering surfaces">
             <section class="arch-node arch-node-allow" aria-label="Document PiP window surface">
               <span class="arch-status arch-status-allow">Top-Level Chromium</span>
-              <h3 class="arch-node-title">Document PiP Window</h3>
+              <h3 class="arch-node-title">Floating Document PiP Window</h3>
               <code class="arch-code-pill arch-code-allow">requestWindow({ width: 420, height: 520 })</code>
               <div class="arch-chip-row" aria-label="Document PiP properties">
-                <span class="arch-chip">Transient Activation</span>
+                <span class="arch-chip">Click-activated</span>
                 <span class="arch-chip">@container (&lt;=380px)</span>
-                <span class="arch-chip">Host Selection + Undo</span>
+                <span class="arch-chip">Text Highlight + Undo</span>
               </div>
             </section>
 
             <section class="arch-node arch-node-fallback" aria-label="Docked fallback surface">
               <span class="arch-status arch-status-fallback">Framed / All Browsers</span>
-              <h3 class="arch-node-title">Docked Fallback Mode</h3>
+              <h3 class="arch-node-title">Docked Fallback Pane</h3>
               <code class="arch-code-pill arch-code-fallback">#docked-coprocessor (BroadcastChannel)</code>
-              <p class="arch-note">Used automatically inside cross-origin iframes or browsers without Document PiP, running identical protocol and container-query rules.</p>
+              <p class="arch-note">Runs automatically inside iframes or non-Chromium browsers using the same message bus and container-query layout.</p>
             </section>
           </div>
         </div>
@@ -173,7 +179,7 @@ export function renderArchitectureDiagramHtml(): string {
       <section class="arch-worker-bar" aria-label="Cloudflare Edge Worker">
         <div class="arch-worker-head">
           <h3 class="arch-worker-title">Cloudflare Edge Worker <code class="arch-inline-file">src/worker.ts</code></h3>
-          <span class="arch-worker-badge">Network Edge</span>
+          <span class="arch-worker-badge">HTML &amp; CSP Server</span>
         </div>
         <p class="arch-worker-desc">
           Server-renders all four workspace routes, exposes <code>GET /api/routes</code>, and sends strict CSP headers (<code>script-src 'self'</code>, <code>object-src 'none'</code>, <code>frame-ancestors</code>) with <code>Cache-Control: no-cache</code>.
@@ -181,7 +187,7 @@ export function renderArchitectureDiagramHtml(): string {
       </section>
 
       <figcaption>
-        Edge-rendered HTML documents synchronize over <code>BroadcastChannel("${escapeHtml(CHANNEL_NAME)}")</code> with a floating Document PiP window or docked fallback pane styled by CSS Container Queries.
+        Server-rendered workspace pages sync over <code>BroadcastChannel("${escapeHtml(CHANNEL_NAME)}")</code> with either an always-on-top Document PiP window or the docked fallback pane.
       </figcaption>
     </figure>`;
 }
@@ -242,13 +248,18 @@ export function renderPageHtml(route: WorkspaceRoute): string {
     </section>
 
     <section class="masthead">
-      <p class="eyebrow">Web Platform Prototype · Edge + Multi-Window State</p>
+      <p class="eyebrow">Persistent Floating Assistant · Origin-Scoped Web APIs</p>
       <h1>Document Picture-in-Picture Coprocessor</h1>
       <p class="lede">
-        A persistent floating sidecar built purely with origin-scoped web APIs:
-        <code>window.documentPictureInPicture</code> hosts an adaptive tool pane,
-        <code>Navigation API</code> handles same-document route transitions across edge-rendered HTML pages, and
-        <code>BroadcastChannel</code> synchronizes checklists, pinned notes, and reversible host DOM highlights across windows and tabs.
+        Keep a floating companion panel open while moving across pages on a standard website—without packaging a browser extension.
+        The <a href="https://developer.mozilla.org/en-US/docs/Web/API/Document_Picture-in-Picture_API" target="_blank" rel="noopener noreferrer">Document Picture-in-Picture API</a>
+        opens an always-on-top HTML window, the
+        <a href="https://developer.mozilla.org/en-US/docs/Web/API/Navigation_API" target="_blank" rel="noopener noreferrer">Navigation API</a>
+        swaps server-rendered pages in place so that window stays alive,
+        <a href="https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel" target="_blank" rel="noopener noreferrer"><code>BroadcastChannel</code></a>
+        syncs notes and live checks across windows and tabs, and
+        <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries" target="_blank" rel="noopener noreferrer">CSS Container Queries</a>
+        adapt the panel layout when resized.
       </p>
       <dl class="status-strip" id="runtime-status-bar">
         <div class="status-item">
@@ -270,30 +281,30 @@ export function renderPageHtml(route: WorkspaceRoute): string {
       </dl>
     </section>
 
-    <section class="why-callout" aria-label="Problem statement and falsifiable hypothesis">
+    <section class="why-callout" aria-label="Why this matters, what it opens up, and how the tests work">
       <div class="why-callout-grid">
         <div class="why-callout-item">
-          <span class="why-label">Problem &amp; Hypothesis</span>
+          <span class="why-label">Why This Matters</span>
           <p>
-            In-page helper panels tear down on page navigation, pushing tools into browser extensions. Combining
-            <code>documentPictureInPicture</code>, <code>BroadcastChannel</code>, the Navigation API, and CSS
-            <code>@container</code> queries sustains a persistent cross-route companion on a normal web origin.
+            Ordinary in-page assistant sidebars reset or disappear whenever a user navigates to another route, forcing
+            teams into shipping Chrome extensions just to preserve a companion UI. Standard origin-scoped browser APIs
+            let websites keep a floating tool panel alive across routes with zero extension install.
           </p>
         </div>
         <div class="why-callout-item">
-          <span class="why-label">Confirm Signal</span>
+          <span class="why-label">What This Opens Up</span>
           <p>
-            Navigating across <code>/</code>, <code>/workspace/specs</code>, <code>/workspace/audit</code>, and
-            <code>/workspace/notes</code> updates the floating Document PiP (or docked) companion immediately without
-            losing pinned notes, checklist probe results, or host DOM highlights.
+            Floating, persistent cross-page browser assistants for documentation review, audit checklists, live text
+            clipping, and reversible host page highlighting—with an automatic docked <code>BroadcastChannel</code>
+            fallback inside iframes or non-Chromium browsers.
           </p>
         </div>
         <div class="why-callout-item">
-          <span class="why-label">Falsify Signal</span>
+          <span class="why-label">How The Tests Work</span>
           <p>
-            User-activation gates on <code>requestWindow()</code> (<code>NotAllowedError</code> after transient gesture
-            expiry), framed embed restrictions, or unsupported browsers force reliance on the docked
-            <code>BroadcastChannel</code> fallback.
+            Launch the 420×520 Document PiP window (in a top-level Chromium tab) or use the docked pane, step across
+            all four workspace routes without losing pinned notes or highlights, run live browser checks, and test the
+            2-second user-activation expiry probe to observe <code>NotAllowedError</code>.
           </p>
         </div>
       </div>
@@ -309,32 +320,35 @@ export function renderPageHtml(route: WorkspaceRoute): string {
     <section class="try-section" aria-label="3 things to try">
       <div class="section-head">
         <h2>3 Things To Try</h2>
-        <span class="section-sub">Execute live runtime transitions, real verification probes, and reversible host DOM actions.</span>
+        <span class="section-sub">Test the floating companion window, cross-route persistence, and real browser checks.</span>
       </div>
       <div class="try-grid">
         <article class="try-card">
-          <h3>1. Open Document PiP or Probe 2s Activation Expiry</h3>
+          <h3>1. Open Floating PiP or Test Activation Expiry</h3>
           <p>
-            Launch the 420×520 always-on-top Document PiP window (top-level Chromium) or run the 2-second activation timeout falsification probe to observe <code>NotAllowedError</code>.
+            Open the always-on-top Document PiP window (in a top-level Chromium tab), or wait out the 2-second gesture
+            window to watch the browser reject <code>requestWindow()</code> with <code>NotAllowedError</code>.
           </p>
           <div class="try-card-actions">
-            <button type="button" class="btn btn-primary btn-small" data-try-action="launch-pip">Open Coprocessor Surface</button>
-            <button type="button" class="btn btn-secondary btn-small" data-try-action="probe-activation-timeout">2s Activation Probe</button>
+            <button type="button" class="btn btn-primary btn-small" data-try-action="launch-pip">Open Companion Window</button>
+            <button type="button" class="btn btn-secondary btn-small" data-try-action="probe-activation-timeout">Test 2s Expiry</button>
           </div>
         </article>
         <article class="try-card">
-          <h3>2. Navigate Routes &amp; Preserve Host Highlights</h3>
+          <h3>2. Switch Pages Without Losing State</h3>
           <p>
-            Highlight host text from the Coprocessor pane, step across <code>/workspace/*</code> via Navigation API, and verify highlights persist and undo cleanly.
+            Highlight host text from the companion pane, move across <code>/workspace/*</code> pages via the Navigation
+            API, and confirm notes and highlights survive and undo cleanly.
           </p>
-          <button type="button" class="btn btn-secondary btn-small" data-try-action="cycle-route">Cycle Next Route</button>
+          <button type="button" class="btn btn-secondary btn-small" data-try-action="cycle-route">Go To Next Page</button>
         </article>
         <article class="try-card">
-          <h3>3. Pin Findings &amp; Run Real Runtime Probes</h3>
+          <h3>3. Pin a Passage &amp; Run a Live Check</h3>
           <p>
-            Pin the first span and execute a live runtime probe (returning <code>passed</code> or <code>failed</code> with measured detail in the Wire Inspector).
+            Pin the first document span to the companion ledger and run a real runtime probe that reports measured
+            <code>passed</code> or <code>failed</code> evidence in the Wire Inspector.
           </p>
-          <button type="button" class="btn btn-secondary btn-small" data-try-action="pin-and-check">Pin Span + Run Probe</button>
+          <button type="button" class="btn btn-secondary btn-small" data-try-action="pin-and-check">Pin Span + Run Check</button>
         </article>
       </div>
     </section>
@@ -503,6 +517,22 @@ channelRouter.dispatchFromHost({ type: "ROUTE_SYNC", source: "host", timestamp: 
         </div>
       </div>
     </section>
+
+    <details class="glossary-panel" aria-label="Key terms and further reading">
+      <summary>Key terms &amp; further reading</summary>
+      <dl class="glossary-list">
+        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/API/Document_Picture-in-Picture_API" target="_blank" rel="noopener noreferrer">Document Picture-in-Picture API &#8599;</a></dt>
+        <dd>A Chromium API that opens an always-on-top HTML window owned by the opener document, requires a recent user click, and is disallowed inside embedded iframes.</dd>
+        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel" target="_blank" rel="noopener noreferrer"><code>BroadcastChannel</code> API &#8599;</a></dt>
+        <dd>An origin-scoped browser message bus that lets tabs, docked panes, and PiP windows exchange structured-clone state updates without a server.</dd>
+        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/API/Navigation_API" target="_blank" rel="noopener noreferrer">Navigation API &#8599;</a></dt>
+        <dd>A modern routing API whose <code>navigate</code> event can intercept same-origin link clicks and swap page HTML in place so the opener-owned PiP window stays open.</dd>
+        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries" target="_blank" rel="noopener noreferrer">CSS Container Queries (<code>@container</code>) &#8599;</a></dt>
+        <dd>Style rules that respond to a component's own width rather than the full browser viewport, adapting the companion pane cleanly between a wide sidebar and a narrow PiP window.</dd>
+        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/Security/User_activation" target="_blank" rel="noopener noreferrer">Transient User Activation &#8599;</a></dt>
+        <dd>The short browser window after a user click or keypress during which privileged calls like <code>requestWindow()</code> succeed before failing with <code>NotAllowedError</code>.</dd>
+      </dl>
+    </details>
   </div>
 
   <script type="module" src="/app.js"></script>
