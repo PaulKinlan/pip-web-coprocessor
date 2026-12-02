@@ -255,11 +255,12 @@ export const WORKSPACE_ROUTES = Object.freeze([
   }),
 ]);
 
+/** @type {Map<string, (typeof WORKSPACE_ROUTES)[number]>} */
 export const ROUTE_BY_PATH = new Map(WORKSPACE_ROUTES.map((route) => [route.path, route]));
 
 /**
  * Normalize pathname (stripping trailing slash unless root) and return route descriptor or null.
- * @param {string} pathname
+ * @param {unknown} pathname
  */
 export function getRouteByPath(pathname) {
   if (typeof pathname !== "string") return null;
@@ -273,8 +274,10 @@ export function getRouteByPath(pathname) {
  */
 export function createInitialCoprocessorState(initialPath = "/") {
   const route = getRouteByPath(initialPath) ?? WORKSPACE_ROUTES[0];
+  /** @type {Record<string, Record<string, { status: string, runCount: number, lastRunAt: number | null, source: string | null, detail: string | null }>>} */
   const checklists = {};
   for (const r of WORKSPACE_ROUTES) {
+    /** @type {Record<string, { status: string, runCount: number, lastRunAt: number | null, source: string | null, detail: string | null }>} */
     const entries = {};
     for (const item of r.checklist) {
       entries[item.id] = {
@@ -282,6 +285,7 @@ export function createInitialCoprocessorState(initialPath = "/") {
         runCount: 0,
         lastRunAt: null,
         source: null,
+        detail: null,
       };
     }
     checklists[r.path] = entries;
@@ -290,15 +294,22 @@ export function createInitialCoprocessorState(initialPath = "/") {
   return {
     currentPath: route.path,
     navigationCount: 0,
+    /** @type {Array<{ id: string, path: string, text: string, spanId: string | null, tag: string, pinnedAt: number, source: string }>} */
     pinnedNotes: [],
     checklists,
+    /** @type {{ type: string, source: string, timestamp: number, summary: string } | null} */
     lastCommand: null,
     pingCount: 0,
+    /** @type {number | null} */
     lastPingAt: null,
     eventSeq: 0,
   };
 }
 
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, any>}
+ */
 function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -306,25 +317,27 @@ function isPlainObject(value) {
 /**
  * Validate a BroadcastChannel coprocessor protocol message and enforce schema invariants.
  * @param {unknown} msg
+ * @returns {import("./coprocessor-protocol.d.ts").CoprocessorValidationResult}
  */
 export function validateCoprocessorMessage(msg) {
   if (!isPlainObject(msg)) {
     return { valid: false, error: "Message must be a non-null plain object." };
   }
 
-  if (typeof msg.type !== "string" || !VALID_MESSAGE_TYPES.includes(msg.type)) {
+  if (typeof msg.type !== "string" || !/** @type {readonly string[]} */ (VALID_MESSAGE_TYPES).includes(msg.type)) {
     return {
       valid: false,
       error: `Invalid message type: ${String(msg.type)}. Expected one of ${VALID_MESSAGE_TYPES.join(", ")}.`,
     };
   }
 
-  if (typeof msg.source !== "string" || !VALID_SOURCES.includes(msg.source)) {
+  if (typeof msg.source !== "string" || !/** @type {readonly string[]} */ (VALID_SOURCES).includes(msg.source)) {
     return {
       valid: false,
       error: `Invalid source: ${String(msg.source)}. Expected one of ${VALID_SOURCES.join(", ")}.`,
     };
   }
+  const source = /** @type {import("./coprocessor-protocol.d.ts").CoprocessorSource} */ (msg.source);
 
   if (typeof msg.timestamp !== "number" || !Number.isFinite(msg.timestamp) || msg.timestamp <= 0) {
     return {
@@ -346,7 +359,7 @@ export function validateCoprocessorMessage(msg) {
         return { valid: false, error: `ROUTE_SYNC path must be a known workspace route; got ${String(msg.path)}.` };
       }
       if (msg.navigationMode !== undefined) {
-        if (typeof msg.navigationMode !== "string" || !VALID_NAVIGATION_MODES.includes(msg.navigationMode)) {
+        if (typeof msg.navigationMode !== "string" || !/** @type {readonly string[]} */ (VALID_NAVIGATION_MODES).includes(msg.navigationMode)) {
           return {
             valid: false,
             error: `Invalid navigationMode: ${String(msg.navigationMode)}.`,
@@ -362,10 +375,10 @@ export function validateCoprocessorMessage(msg) {
         valid: true,
         message: {
           type: "ROUTE_SYNC",
-          source: msg.source,
+          source,
           timestamp: msg.timestamp,
-          path: route.path,
-          navigationMode: msg.navigationMode ?? "navigation-api",
+          path: /** @type {import("./coprocessor-protocol.d.ts").WorkspacePath} */ (route.path),
+          navigationMode: /** @type {import("./coprocessor-protocol.d.ts").NavigationMode} */ (msg.navigationMode ?? "navigation-api"),
           documentTitle: msg.documentTitle ?? route.title,
           ...(msg.senderId ? { senderId: msg.senderId } : {}),
         },
@@ -404,9 +417,9 @@ export function validateCoprocessorMessage(msg) {
         valid: true,
         message: {
           type: "PIN_NOTE",
-          source: msg.source,
+          source,
           timestamp: msg.timestamp,
-          path: route.path,
+          path: /** @type {import("./coprocessor-protocol.d.ts").WorkspacePath} */ (route.path),
           note: {
             id: msg.note.id.trim(),
             text: trimmedText,
@@ -433,22 +446,33 @@ export function validateCoprocessorMessage(msg) {
           error: `Unknown checkId '${msg.checkId}' for route '${route.path}'.`,
         };
       }
-      const status = msg.status ?? "passed";
-      if (typeof status !== "string" || !VALID_CHECK_STATUSES.includes(status)) {
+      const rawStatus = msg.status ?? "passed";
+      if (typeof rawStatus !== "string" || !/** @type {readonly string[]} */ (VALID_CHECK_STATUSES).includes(rawStatus)) {
         return {
           valid: false,
-          error: `Invalid RUN_CHECK status: ${String(status)}. Expected pending, passed, or failed.`,
+          error: `Invalid RUN_CHECK status: ${String(rawStatus)}. Expected pending, passed, or failed.`,
         };
       }
+      const status = /** @type {import("./coprocessor-protocol.d.ts").CheckStatus} */ (rawStatus);
+      if (msg.detail !== undefined) {
+        if (typeof msg.detail !== "string" || msg.detail.length > 240) {
+          return {
+            valid: false,
+            error: "Optional RUN_CHECK detail must be a string up to 240 chars.",
+          };
+        }
+      }
+      const trimmedDetail = typeof msg.detail === "string" ? msg.detail.trim() : "";
       return {
         valid: true,
         message: {
           type: "RUN_CHECK",
-          source: msg.source,
+          source,
           timestamp: msg.timestamp,
-          path: route.path,
+          path: /** @type {import("./coprocessor-protocol.d.ts").WorkspacePath} */ (route.path),
           checkId: msg.checkId,
           status,
+          ...(trimmedDetail ? { detail: trimmedDetail } : {}),
           ...(msg.senderId ? { senderId: msg.senderId } : {}),
         },
       };
@@ -459,25 +483,26 @@ export function validateCoprocessorMessage(msg) {
       if (scope !== "all" && scope !== "route") {
         return { valid: false, error: `Invalid CLEAR_NOTES scope: ${String(scope)}.` };
       }
+      /** @type {import("./coprocessor-protocol.d.ts").WorkspacePath | undefined} */
       let normalizedPath;
       if (scope === "route") {
         const route = getRouteByPath(msg.path);
         if (!route) {
           return { valid: false, error: "CLEAR_NOTES with scope='route' requires a valid workspace path." };
         }
-        normalizedPath = route.path;
+        normalizedPath = /** @type {import("./coprocessor-protocol.d.ts").WorkspacePath} */ (route.path);
       } else if (msg.path !== undefined) {
         const route = getRouteByPath(msg.path);
         if (!route) {
           return { valid: false, error: `Invalid CLEAR_NOTES path: ${String(msg.path)}.` };
         }
-        normalizedPath = route.path;
+        normalizedPath = /** @type {import("./coprocessor-protocol.d.ts").WorkspacePath} */ (route.path);
       }
       return {
         valid: true,
         message: {
           type: "CLEAR_NOTES",
-          source: msg.source,
+          source,
           timestamp: msg.timestamp,
           scope,
           ...(normalizedPath ? { path: normalizedPath } : {}),
@@ -492,19 +517,20 @@ export function validateCoprocessorMessage(msg) {
           return { valid: false, error: "Optional PING_COPROCESSOR nonce must be a non-empty string up to 64 chars." };
         }
       }
+      /** @type {import("./coprocessor-protocol.d.ts").WorkspacePath | undefined} */
       let normalizedActivePath;
       if (msg.activePath !== undefined) {
         const route = getRouteByPath(msg.activePath);
         if (!route) {
           return { valid: false, error: `Invalid PING_COPROCESSOR activePath: ${String(msg.activePath)}.` };
         }
-        normalizedActivePath = route.path;
+        normalizedActivePath = /** @type {import("./coprocessor-protocol.d.ts").WorkspacePath} */ (route.path);
       }
       return {
         valid: true,
         message: {
           type: "PING_COPROCESSOR",
-          source: msg.source,
+          source,
           timestamp: msg.timestamp,
           ...(msg.nonce ? { nonce: msg.nonce.trim() } : {}),
           ...(normalizedActivePath ? { activePath: normalizedActivePath } : {}),
@@ -518,7 +544,11 @@ export function validateCoprocessorMessage(msg) {
   }
 }
 
+/**
+ * @param {Record<string, Record<string, { status: string, runCount: number, lastRunAt: number | null, source: string | null, detail: string | null }>>} checklists
+ */
 function cloneChecklists(checklists) {
+  /** @type {Record<string, Record<string, { status: string, runCount: number, lastRunAt: number | null, source: string | null, detail: string | null }>>} */
   const next = {};
   for (const [routePath, checks] of Object.entries(checklists)) {
     next[routePath] = {};
@@ -597,12 +627,14 @@ export function applyCoprocessorState(prevState, rawMessage) {
         runCount: 0,
         lastRunAt: null,
         source: null,
+        detail: null,
       };
       routeChecks[message.checkId] = {
-        status: message.status,
+        status: message.status ?? "passed",
         runCount: priorEntry.runCount + 1,
         lastRunAt: message.timestamp,
         source: message.source,
+        detail: typeof message.detail === "string" ? message.detail : null,
       };
       nextChecklists[message.path] = routeChecks;
 
@@ -613,7 +645,9 @@ export function applyCoprocessorState(prevState, rawMessage) {
           type: "RUN_CHECK",
           source: message.source,
           timestamp: message.timestamp,
-          summary: `Check ${message.checkId} -> ${message.status}`,
+          summary: message.detail
+            ? `Check ${message.checkId} -> ${message.status}: ${message.detail}`
+            : `Check ${message.checkId} -> ${message.status}`,
         },
         eventSeq: nextEventSeq,
       };
@@ -719,6 +753,7 @@ export function normalizeCoprocessorState(snapshot, fallbackPath = "/") {
             runCount: entry.runCount,
             lastRunAt: typeof entry.lastRunAt === "number" && Number.isFinite(entry.lastRunAt) ? entry.lastRunAt : null,
             source: typeof entry.source === "string" ? entry.source : null,
+            detail: typeof entry.detail === "string" && entry.detail.length <= 240 ? entry.detail : null,
           };
         }
       }

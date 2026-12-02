@@ -70,6 +70,7 @@ export interface RunCheckMessage {
   path: WorkspacePath;
   checkId: string;
   status?: CheckStatus;
+  detail?: string;
   senderId?: string;
 }
 
@@ -117,6 +118,7 @@ export interface ChecklistRunState {
   runCount: number;
   lastRunAt: number | null;
   source: string | null;
+  detail: string | null;
 }
 
 export interface CoprocessorCommandSummary {

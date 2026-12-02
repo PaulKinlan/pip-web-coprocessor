@@ -128,8 +128,12 @@ describe("CSP-safe syntax highlighter and security hygiene", () => {
     const files = [
       "public/app.js",
       "public/lib/coprocessor-protocol.js",
+      "public/lib/channel-router.js",
+      "public/lib/runtime-probes.js",
+      "public/lib/host-dom-actions.js",
       "public/lib/syntax-highlight.js",
       "src/worker.ts",
+      "src/templates.ts",
     ];
     const sinkRe =
       /\.(innerHTML|outerHTML)\b|\b(insertAdjacentHTML|setHTMLUnsafe|createContextualFragment|document\.write)\b|\beval\s*\(|\bnew\s+Function\b/;

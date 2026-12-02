@@ -49,6 +49,7 @@ describe("validateCoprocessorMessage", () => {
         path: "/workspace/notes",
         checkId: "notes-cross-route-retention",
         status: "passed",
+        detail: "1 cross-route note retained across 2 navigations.",
       },
       { type: "CLEAR_NOTES", source: "pip", timestamp: now + 3, scope: "route", path: "/workspace/audit" },
       { type: "PING_COPROCESSOR", source: "tab", timestamp: now + 4, nonce: "boot", activePath: "/" },
@@ -73,6 +74,7 @@ describe("validateCoprocessorMessage", () => {
       { type: "PIN_NOTE", source: "host", timestamp: now, path: "/", note: { id: "n2", text: "x".repeat(501) } },
       { type: "RUN_CHECK", source: "pip", timestamp: now, path: "/workspace/specs", checkId: "overview-pip-capability" },
       { type: "RUN_CHECK", source: "pip", timestamp: now, path: "/workspace/specs", checkId: "specs-user-activation", status: "skipped" },
+      { type: "RUN_CHECK", source: "pip", timestamp: now, path: "/workspace/specs", checkId: "specs-user-activation", status: "failed", detail: "d".repeat(241) },
       { type: "CLEAR_NOTES", source: "pip", timestamp: now, scope: "route" },
       { type: "PING_COPROCESSOR", source: "host", timestamp: now, activePath: "/bad-route" },
     ];
@@ -128,6 +130,7 @@ describe("applyCoprocessorState reducer", () => {
       path: "/workspace/audit",
       checkId: "audit-csp-headers",
       status: "passed",
+      detail: "Edge CSP verified: script-src 'self', object-src 'none', frame-ancestors.",
     });
     const s5 = applyCoprocessorState(s4, {
       type: "ROUTE_SYNC",
@@ -145,6 +148,7 @@ describe("applyCoprocessorState reducer", () => {
     assert.equal(s5.pinnedNotes[0].path, "/workspace/specs");
     assert.equal(s5.checklists["/workspace/audit"]["audit-csp-headers"].status, "passed");
     assert.equal(s5.checklists["/workspace/audit"]["audit-csp-headers"].runCount, 1);
+    assert.match(s5.checklists["/workspace/audit"]["audit-csp-headers"].detail ?? "", /object-src 'none'/);
     assert.equal(s5.lastCommand?.type, "ROUTE_SYNC");
 
     // Invalid message leaves state unchanged
@@ -220,6 +224,10 @@ describe("Cloudflare Worker routes and CSP headers", () => {
       assert.match(res.headers.get("content-type") ?? "", /^text\/html/);
       assert.equal(res.headers.get("content-security-policy"), buildCspHeader());
       assert.ok(
+        (res.headers.get("content-security-policy") ?? "").includes("object-src 'none';"),
+        "CSP must include object-src 'none'"
+      );
+      assert.ok(
         (res.headers.get("content-security-policy") ?? "").includes(
           "frame-ancestors 'self' https://aifoc.us https://*.aifoc.us http://localhost:* http://127.0.0.1:*;"
         )
@@ -230,11 +238,52 @@ describe("Cloudflare Worker routes and CSP headers", () => {
       assert.ok(html.includes('class="why-callout"'));
       assert.ok(html.includes("3 Things To Try"));
       assert.ok(html.includes('<details class="wire-accordion" name="wire" open>'));
+      assert.ok(html.includes('id="embed-pip-banner"'));
+      assert.ok(html.includes('id="btn-probe-activation-timeout"'));
+      assert.ok(html.includes('class="arch-origin-zone"'));
+      assert.ok(html.includes('class="arch-flow"'));
+      assert.equal(
+        /<svg[\s\S]*?<text\b/i.test(html),
+        false,
+        "SSR HTML must contain zero <text> elements inside <svg>"
+      );
+      assert.equal(
+        /\son[a-z]+\s*=/i.test(html),
+        false,
+        "SSR HTML must contain zero inline on*= event handler attributes"
+      );
+      const blankAnchors = html.match(/<a\b[^>]*target="_blank"[^>]*>/g) ?? [];
+      assert.ok(blankAnchors.length > 0, "Expected external target=_blank links");
+      for (const anchor of blankAnchors) {
+        assert.ok(
+          anchor.includes('rel="noopener noreferrer"'),
+          `External link missing rel="noopener noreferrer": ${anchor}`
+        );
+      }
       assert.ok(
         html.indexOf('id="live-demo"') < html.indexOf('id="developer-code"'),
         "Live workspace should appear before developer setup section"
       );
     }
+  });
+
+  it("redirects GET and HEAD /index.html cleanly to / preserving query string", async () => {
+    const getRes = await worker.fetch(
+      new Request("https://pip-web-coprocessor.example/index.html?embed=1"),
+      mockEnv,
+      mockCtx
+    );
+    assert.equal(getRes.status, 302);
+    assert.equal(getRes.headers.get("location"), "/?embed=1");
+    assert.equal(getRes.headers.get("content-security-policy"), buildCspHeader());
+
+    const headRes = await worker.fetch(
+      new Request("https://pip-web-coprocessor.example/index.html", { method: "HEAD" }),
+      mockEnv,
+      mockCtx
+    );
+    assert.equal(headRes.status, 302);
+    assert.equal(headRes.headers.get("location"), "/");
   });
 
   it("applies no-cache and CSP headers to static assets served via env.ASSETS", async () => {

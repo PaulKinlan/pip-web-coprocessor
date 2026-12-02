@@ -1,25 +1,66 @@
 /* Coprocessor Pane Styles (shared across Document PiP Window and #docked-coprocessor) */
 
+:root {
+  color-scheme: light dark;
+  --pip-paper: var(--paper, #f6f3ec);
+  --pip-surface: var(--surface, #ffffff);
+  --pip-surface-subtle: var(--surface-subtle, #faf8f4);
+  --pip-hairline: var(--hairline, #e4dfd3);
+  --pip-hairline-strong: var(--hairline-strong, #cfc8b8);
+  --pip-ink: var(--ink, #161614);
+  --pip-ink-muted: var(--ink-muted, #57534e);
+  --pip-accent: var(--accent, #1d4ed8);
+  --pip-accent-soft: var(--accent-soft, #eff6ff);
+  --pip-accent-border: var(--accent-border, #bfdbfe);
+  --pip-ok: var(--ok, #166534);
+  --pip-ok-soft: var(--ok-soft, #f0fdf4);
+  --pip-ok-border: var(--ok-border, #86efac);
+  --pip-danger: var(--danger, #991b1b);
+  --pip-danger-soft: var(--danger-soft, #fef2f2);
+  --pip-danger-border: var(--danger-border, #fca5a5);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pip-paper: var(--paper, #1c1a17);
+    --pip-surface: var(--surface, #25221e);
+    --pip-surface-subtle: var(--surface-subtle, #2e2a25);
+    --pip-hairline: var(--hairline, #3d3831);
+    --pip-hairline-strong: var(--hairline-strong, #544e45);
+    --pip-ink: var(--ink, #ece8e0);
+    --pip-ink-muted: var(--ink-muted, #b0a99f);
+    --pip-accent: var(--accent, #60a5fa);
+    --pip-accent-soft: var(--accent-soft, #172554);
+    --pip-accent-border: var(--accent-border, #1e40af);
+    --pip-ok: var(--ok, #4ade80);
+    --pip-ok-soft: var(--ok-soft, #122d1e);
+    --pip-ok-border: var(--ok-border, #166534);
+    --pip-danger: var(--danger, #f87171);
+    --pip-danger-soft: var(--danger-soft, #361517);
+    --pip-danger-border: var(--danger-border, #991b1b);
+  }
+}
+
 body.pip-window-body {
   margin: 0;
   padding: 0.75rem;
-  background-color: #f6f3ec;
-  color: #161614;
+  background-color: var(--pip-paper);
+  color: var(--pip-ink);
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   min-block-size: 100dvh;
 }
 
 .coprocessor-root {
   container: coprocessor / inline-size;
-  background-color: #ffffff;
-  color: #161614;
+  background-color: var(--pip-surface);
+  color: var(--pip-ink);
   display: grid;
   gap: 0.8rem;
   padding: 0.95rem;
 }
 
 body.pip-window-body .coprocessor-root {
-  border: 1px solid #cfc8b8;
+  border: 1px solid var(--pip-hairline-strong);
   border-radius: 8px;
 }
 
@@ -28,7 +69,7 @@ body.pip-window-body .coprocessor-root {
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.65rem;
-  border-block-end: 1px solid #e4dfd3;
+  border-block-end: 1px solid var(--pip-hairline);
   padding-block-end: 0.7rem;
 }
 
@@ -43,7 +84,7 @@ body.pip-window-body .coprocessor-root {
   font-size: 0.68rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #1d4ed8;
+  color: var(--pip-accent);
   font-weight: 600;
 }
 
@@ -53,6 +94,7 @@ body.pip-window-body .coprocessor-root {
   font-size: 1.15rem;
   font-weight: 600;
   line-height: 1.2;
+  color: var(--pip-ink);
 }
 
 .coprocessor-mode-pill {
@@ -61,16 +103,16 @@ body.pip-window-body .coprocessor-root {
   font-size: 0.68rem;
   padding: 0.16rem 0.48rem;
   border-radius: 999px;
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #1d4ed8;
+  background-color: var(--pip-accent-soft);
+  border: 1px solid var(--pip-accent-border);
+  color: var(--pip-accent);
   white-space: nowrap;
 }
 
 .coprocessor-mode-pill[data-mode="pip"] {
-  background-color: #f0fdf4;
-  border-color: #86efac;
-  color: #166534;
+  background-color: var(--pip-ok-soft);
+  border-color: var(--pip-ok-border);
+  color: var(--pip-ok);
 }
 
 /* Stats strip adapts via @container */
@@ -81,8 +123,8 @@ body.pip-window-body .coprocessor-root {
 }
 
 .coprocessor-stat-box {
-  background-color: #faf8f4;
-  border: 1px solid #e4dfd3;
+  background-color: var(--pip-surface-subtle);
+  border: 1px solid var(--pip-hairline);
   border-radius: 6px;
   padding: 0.45rem 0.55rem;
   min-inline-size: 0;
@@ -93,7 +135,7 @@ body.pip-window-body .coprocessor-root {
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.64rem;
   text-transform: uppercase;
-  color: #57534e;
+  color: var(--pip-ink-muted);
 }
 
 .coprocessor-stat-value {
@@ -101,7 +143,7 @@ body.pip-window-body .coprocessor-root {
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.8rem;
   font-weight: 600;
-  color: #161614;
+  color: var(--pip-ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -114,16 +156,16 @@ body.pip-window-body .coprocessor-root {
   gap: 0.5rem;
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.7rem;
-  color: #57534e;
-  background-color: #faf8f4;
-  border: 1px solid #e4dfd3;
+  color: var(--pip-ink-muted);
+  background-color: var(--pip-surface-subtle);
+  border: 1px solid var(--pip-hairline);
   border-radius: 5px;
   padding: 0.35rem 0.55rem;
 }
 
 .coprocessor-layout-tag::before {
   content: "Wide (>380px)";
-  color: #166534;
+  color: var(--pip-ok);
   font-weight: 600;
 }
 
@@ -152,7 +194,39 @@ body.pip-window-body .coprocessor-root {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #57534e;
+  color: var(--pip-ink-muted);
+}
+
+/* Host DOM Selection & Reversible Highlight Controls */
+.coprocessor-dom-tools {
+  background-color: var(--pip-surface-subtle);
+  border: 1px solid var(--pip-hairline);
+  border-radius: 6px;
+  padding: 0.55rem 0.65rem;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.coprocessor-selection-preview {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--pip-ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.coprocessor-dom-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.coprocessor-dom-status {
+  margin: 0;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.7rem;
+  color: var(--pip-accent);
+  overflow-wrap: anywhere;
 }
 
 .coprocessor-checks {
@@ -164,8 +238,8 @@ body.pip-window-body .coprocessor-root {
 }
 
 .coprocessor-check-row {
-  background-color: #faf8f4;
-  border: 1px solid #e4dfd3;
+  background-color: var(--pip-surface-subtle);
+  border: 1px solid var(--pip-hairline);
   border-radius: 6px;
   padding: 0.5rem 0.6rem;
   display: grid;
@@ -177,18 +251,31 @@ body.pip-window-body .coprocessor-root {
 .coprocessor-check-label {
   font-size: 0.8rem;
   font-weight: 500;
-  color: #161614;
+  color: var(--pip-ink);
 }
 
 .coprocessor-check-status {
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.68rem;
-  color: #57534e;
+  color: var(--pip-ink-muted);
 }
 
 .coprocessor-check-status[data-status="passed"] {
-  color: #166534;
+  color: var(--pip-ok);
   font-weight: 600;
+}
+
+.coprocessor-check-status[data-status="failed"] {
+  color: var(--pip-danger);
+  font-weight: 600;
+}
+
+.coprocessor-check-detail {
+  margin: 0.15rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--pip-ink-muted);
+  overflow-wrap: anywhere;
 }
 
 /* Quick Note Form */
@@ -202,10 +289,10 @@ body.pip-window-body .coprocessor-root {
   inline-size: 100%;
   min-inline-size: 0;
   padding: 0.42rem 0.6rem;
-  border: 1px solid #cfc8b8;
+  border: 1px solid var(--pip-hairline-strong);
   border-radius: 5px;
-  background-color: #ffffff;
-  color: #161614;
+  background-color: var(--pip-surface);
+  color: var(--pip-ink);
   font-family: "Inter", sans-serif;
   font-size: 0.82rem;
 }
@@ -222,26 +309,27 @@ body.pip-window-body .coprocessor-root {
 }
 
 .coprocessor-note-item {
-  background-color: #faf8f4;
-  border: 1px solid #e4dfd3;
+  background-color: var(--pip-surface-subtle);
+  border: 1px solid var(--pip-hairline);
   border-radius: 5px;
   padding: 0.45rem 0.55rem;
   font-size: 0.78rem;
   display: grid;
   gap: 0.2rem;
   overflow-wrap: anywhere;
+  color: var(--pip-ink);
 }
 
 .coprocessor-note-route {
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.68rem;
-  color: #1d4ed8;
+  color: var(--pip-accent);
 }
 
 .coprocessor-empty {
   margin: 0;
   font-size: 0.78rem;
-  color: #57534e;
+  color: var(--pip-ink-muted);
   font-style: italic;
 }
 
@@ -250,21 +338,21 @@ body.pip-window-body .coprocessor-root {
   padding: 1.1rem;
   display: grid;
   gap: 0.75rem;
-  background-color: #f0fdf4;
-  color: #161614;
+  background-color: var(--pip-ok-soft);
+  color: var(--pip-ink);
 }
 
 .pip-active-placeholder h3 {
   margin: 0;
   font-family: "Newsreader", Georgia, serif;
   font-size: 1.12rem;
-  color: #166534;
+  color: var(--pip-ok);
 }
 
 .pip-active-placeholder p {
   margin: 0;
   font-size: 0.84rem;
-  color: #161614;
+  color: var(--pip-ink);
 }
 
 /* Container Query Adaptation for narrow PiP window or narrow docked column */
@@ -278,7 +366,8 @@ body.pip-window-body .coprocessor-root {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .coprocessor-toolbar {
+  .coprocessor-toolbar,
+  .coprocessor-dom-actions {
     flex-direction: column;
     align-items: stretch;
   }
@@ -293,7 +382,7 @@ body.pip-window-body .coprocessor-root {
 
   .coprocessor-layout-tag::before {
     content: "Compact (<=380px)";
-    color: #1d4ed8;
+    color: var(--pip-accent);
     font-weight: 600;
   }
 }
